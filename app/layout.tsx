@@ -45,7 +45,7 @@ export default function RootLayout({
         >
           <PresenceProvider>
             <Navbar />
-            <main className="flex-grow pt-20 md:pt-24 min-h-screen">{children}</main>
+            <main className="flex-grow pt-28 md:pt-36 min-h-screen">{children}</main>
             <Footer />
           </PresenceProvider>
         </ThemeProvider>

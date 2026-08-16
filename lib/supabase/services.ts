@@ -42,8 +42,8 @@ function handleDbError(error: any) {
     return;
   }
 
-  console.error("DB Error Details:", extracted);
-  console.error("Raw Error Object:", error);
+  console.error("DB Error Details:", JSON.stringify(extracted, null, 2));
+  console.error("Raw Error Object:", JSON.stringify(error, null, 2) || error);
 
   const rawMsg =
     extracted.message ||

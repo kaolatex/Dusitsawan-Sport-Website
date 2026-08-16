@@ -35,6 +35,8 @@
 }
 
 
+
+
 @theme {
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
@@ -91,7 +93,9 @@ body {
   -webkit-backdrop-filter: saturate(180%) blur(20px);
 }
 :root.dark .glassmorphism {
-  background: rgba(17, 17, 17, 0.8);
+  background: rgba(10, 10, 10, 0.95);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
 }
 
 .text-gradient-primary {

@@ -440,7 +440,7 @@ export default function AdminPage() {
     name: '',
     position: '',
     department: '',
-    contact_type: 'phone' as 'ig' | 'phone',
+    contact_type: 'phone' as 'ig' | 'phone' | 'none',
     contact_info: '',
     type: 'Head',
     display_order: 0,
@@ -1481,8 +1481,8 @@ export default function AdminPage() {
                           name: staffForm.name,
                           position: staffForm.position || null,
                           department: staffForm.department || null,
-                          contact_type: staffForm.contact_type || 'phone',
-                          contact_info: staffForm.contact_info || null,
+                          contact_type: staffForm.contact_type === 'none' ? null : (staffForm.contact_type || 'phone'),
+                          contact_info: staffForm.contact_type === 'none' ? null : (staffForm.contact_info || null),
                           type: staffForm.type || null,
                           display_order: Number(staffForm.display_order) || 0,
                           image_url: staffForm.image_url || null,
@@ -1506,16 +1506,18 @@ export default function AdminPage() {
                           <select
                             className={`${inputClass} !w-24 shrink-0`}
                             value={staffForm.contact_type}
-                            onChange={e => setStaffForm(f => ({ ...f, contact_type: e.target.value as 'ig' | 'phone' }))}
+                            onChange={e => setStaffForm(f => ({ ...f, contact_type: e.target.value as 'ig' | 'phone' | 'none' }))}
                           >
                             <option value="phone">📞 เบอร์</option>
                             <option value="ig">📸 IG</option>
+                            <option value="none">❌ ไม่แสดง</option>
                           </select>
                           <input 
                             className={`${inputClass} flex-1`} 
                             value={staffForm.contact_info} 
-                            placeholder={staffForm.contact_type === 'ig' ? 'เช่น _feixsuzy' : 'เช่น 089xxxxxxx'}
-                            onChange={e => setStaffForm(f => ({ ...f, contact_info: e.target.value }))} 
+                            placeholder={staffForm.contact_type === 'ig' ? 'เช่น _feixsuzy' : staffForm.contact_type === 'phone' ? 'เช่น 089xxxxxxx' : 'ไม่ต้องระบุ'}
+                            onChange={e => setStaffForm(f => ({ ...f, contact_info: e.target.value }))}
+                            disabled={staffForm.contact_type === 'none'}
                           />
                         </div>
                       </FormField>
@@ -1655,7 +1657,7 @@ export default function AdminPage() {
                   items={(staffList ?? []).map(s => ({
                     id: s.id,
                     label: `[${s.type || 'ทั่วไป'}] ${s.name}${s.position ? ` — ${s.position}` : ''}`,
-                    onEdit: () => setStaffForm({ id: s.id, name: s.name, position: s.position ?? '', department: s.department ?? '', contact_type: (s.contact_type as any) ?? 'phone', contact_info: s.contact_info ?? '', type: s.type ?? '', display_order: s.display_order ?? 0, image_url: s.image_url ?? '', frame_style: (s.frame_style as any) ?? 'normal', card_size: (s.card_size as any) ?? 'md', highlight_priority: s.highlight_priority ?? false }),
+                    onEdit: () => setStaffForm({ id: s.id, name: s.name, position: s.position ?? '', department: s.department ?? '', contact_type: (s.contact_type as any) ?? 'none', contact_info: s.contact_info ?? '', type: s.type ?? '', display_order: s.display_order ?? 0, image_url: s.image_url ?? '', frame_style: (s.frame_style as any) ?? 'normal', card_size: (s.card_size as any) ?? 'md', highlight_priority: s.highlight_priority ?? false }),
                     onDelete: () => handleAction(async () => { await deleteStaff(s.id); refetchStaff(); })
                   }))}
                   onReorder={(newItems) => handleAction(async () => {

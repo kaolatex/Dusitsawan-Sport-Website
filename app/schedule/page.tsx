@@ -28,20 +28,20 @@ export default function SchedulePage() {
     switch (status) {
       case 'live':
         return (
-          <span className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-red-500/10 text-red-500 text-[10px] font-bold tracking-wider uppercase animate-pulse">
+          <span className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-500/10 text-red-500 text-[11px] font-bold tracking-wide uppercase animate-pulse shadow-sm">
             <Play size={10} className="fill-red-500" />
             กำลังแข่งขัน
           </span>
         );
       case 'upcoming':
         return (
-          <span className="px-2.5 py-0.5 rounded-full bg-blue-600/10 text-blue-600 text-[10px] font-bold tracking-wider">
+          <span className="px-3 py-1 rounded-full bg-blue-600/10 text-blue-600 text-[11px] font-bold tracking-wide shadow-sm">
             เร็วๆ นี้
           </span>
         );
       case 'completed':
         return (
-          <span className="px-2.5 py-0.5 rounded-full bg-text-secondary/10 text-text-secondary text-[10px] font-bold tracking-wider">
+          <span className="px-3 py-1 rounded-full bg-surface-card border border-border/60 text-text-secondary text-[11px] font-bold tracking-wide shadow-sm">
             แข่งขันเสร็จสิ้น
           </span>
         );
@@ -114,11 +114,14 @@ export default function SchedulePage() {
                   className="bg-surface-card border border-border/40 rounded-2xl p-5 md:p-6 shadow-xs hover:border-primary/10 transition-all flex flex-col md:flex-row md:items-center justify-between gap-6"
                 >
                   <div className="flex flex-col gap-2 min-w-[200px]">
-                    <div className="flex items-center gap-2">
-                      {getStatusBadge(match.status)}
-                      <span className="text-xs font-bold text-gradient-gold uppercase tracking-wider">{match.sportName}</span>
-                    </div>
-                    <h3 className="font-semibold text-text-primary text-sm">{match.stage}</h3>
+                      <div className="flex items-center gap-2.5">
+                        <h3 className="font-extrabold text-text-primary text-base md:text-lg tracking-tight">{match.stage}</h3>
+                        {getStatusBadge(match.status)}
+                      </div>
+                      <span className="text-sm font-semibold text-primary/90 flex items-center gap-1.5">
+                        <span className="w-1.5 h-1.5 rounded-full bg-primary/70"></span>
+                        {match.sportName}
+                      </span>
                     <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-[11px] text-text-secondary">
                       <span className="flex items-center gap-1"><Calendar size={12} /> {match.date}</span>
                       <span className="flex items-center gap-1"><Clock size={12} /> {match.time} น.</span>
