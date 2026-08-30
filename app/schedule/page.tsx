@@ -5,13 +5,15 @@ import { motion } from 'framer-motion';
 import Container from '@/components/ui/container';
 import SectionTitle from '@/components/ui/section-title';
 import LoadingState, { ErrorState } from '@/components/ui/loading-state';
+import MatchShareModal from '@/components/ui/match-share-modal';
 import { useMatches } from '@/hooks/useData';
-import { MatchStatus } from '@/types';
-import { Calendar, Clock, MapPin, Play, Search } from 'lucide-react';
+import { MatchSchedule, MatchStatus } from '@/types';
+import { Calendar, Clock, MapPin, Play, Search, Share2 } from 'lucide-react';
 
 export default function SchedulePage() {
   const [statusFilter, setStatusFilter] = useState<'all' | MatchStatus>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectedShareMatch, setSelectedShareMatch] = useState<MatchSchedule | null>(null);
   const { data: schedule, loading, error } = useMatches();
 
   const filteredMatches = (schedule ?? []).filter(match => {
@@ -114,14 +116,24 @@ export default function SchedulePage() {
                   className="bg-surface-card border border-border/40 rounded-2xl p-5 md:p-6 shadow-xs hover:border-primary/10 transition-all flex flex-col md:flex-row md:items-center justify-between gap-6"
                 >
                   <div className="flex flex-col gap-2 min-w-[200px]">
-                      <div className="flex items-center gap-2.5">
-                        <h3 className="font-extrabold text-text-primary text-base md:text-lg tracking-tight">{match.stage}</h3>
-                        {getStatusBadge(match.status)}
-                      </div>
-                      <span className="text-sm font-semibold text-primary/90 flex items-center gap-1.5">
-                        <span className="w-1.5 h-1.5 rounded-full bg-primary/70"></span>
-                        {match.sportName}
-                      </span>
+                    <div className="flex items-center gap-2.5 flex-wrap">
+                      <h3 className="font-extrabold text-text-primary text-base md:text-lg tracking-tight">{match.stage}</h3>
+                      {getStatusBadge(match.status)}
+                      {match.status === 'completed' && (
+                        <button
+                          onClick={() => setSelectedShareMatch(match)}
+                          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-gradient-to-r from-[#f09433] via-[#dc2743] to-[#bc1888] hover:opacity-95 text-white shadow-xs hover:shadow-md hover:scale-105 active:scale-95 transition-all cursor-pointer"
+                          title="แชร์ผลการแข่งขันลง IG Story"
+                        >
+                          <Share2 size={11} />
+                          <span>แชร์ Story IG</span>
+                        </button>
+                      )}
+                    </div>
+                    <span className="text-sm font-semibold text-primary/90 flex items-center gap-1.5">
+                      <span className="w-1.5 h-1.5 rounded-full bg-primary/70"></span>
+                      {match.sportName}
+                    </span>
                     <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-[11px] text-text-secondary">
                       <span className="flex items-center gap-1"><Calendar size={12} /> {match.date}</span>
                       <span className="flex items-center gap-1"><Clock size={12} /> {match.time} น.</span>
@@ -210,6 +222,14 @@ export default function SchedulePage() {
           </div>
         )}
       </motion.div>
+
+      {/* IG Story & Social Share Modal */}
+      <MatchShareModal
+        match={selectedShareMatch}
+        isOpen={!!selectedShareMatch}
+        onClose={() => setSelectedShareMatch(null)}
+      />
     </Container>
   );
 }
+
