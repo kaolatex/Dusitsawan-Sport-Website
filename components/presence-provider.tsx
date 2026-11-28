@@ -3,6 +3,7 @@
 import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { getSupabase } from '@/lib/supabase/client';
+import { isDemoMode } from '@/lib/mock-data';
 import { usePathname } from 'next/navigation';
 import confetti from 'canvas-confetti';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -98,7 +99,22 @@ export default function PresenceProvider({ children }: { children: React.ReactNo
 
   // Supabase Realtime — one channel, never recreated on route changes
   useEffect(() => {
-    const supabase = getSupabase();
+    if (isDemoMode()) {
+      setIsMaintenance(false);
+      setOnlineUsers(1);
+      setDebugState('DEMO_MODE');
+      return;
+    }
+
+    let supabase;
+    try {
+      supabase = getSupabase();
+    } catch {
+      setIsMaintenance(false);
+      setOnlineUsers(1);
+      setDebugState('OFFLINE');
+      return;
+    }
     const sessionId = Math.random().toString(36).substring(2, 15);
 
     const channel = supabase.channel('global_presence', {

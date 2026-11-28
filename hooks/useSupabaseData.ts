@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import useSWR from 'swr';
 import { getSupabase } from '@/lib/supabase/client';
+import { isDemoMode } from '@/lib/mock-data';
 
 type Fetcher<T> = () => Promise<T>;
 
@@ -11,19 +12,21 @@ export function useSupabaseData<T>(
   fetcher: Fetcher<T>,
   enableRealtime: boolean = false
 ) {
+  const demo = isDemoMode();
+
   // Use SWR for caching, request deduplication, and stale-while-revalidate
   const { data, error, isLoading, mutate } = useSWR<T>(
     table, // Use the table name as the SWR cache key
     fetcher,
     {
-      revalidateOnFocus: true,
-      revalidateIfStale: true,
+      revalidateOnFocus: !demo,
+      revalidateIfStale: !demo,
       // We don't poll (refreshInterval) by default because we use realtime for critical data
     }
   );
 
   useEffect(() => {
-    if (!enableRealtime) return;
+    if (demo || !enableRealtime) return;
 
     let supabase;
     try {
@@ -48,7 +51,7 @@ export function useSupabaseData<T>(
       clearTimeout(timer);
       supabase.removeChannel(channel);
     };
-  }, [table, enableRealtime, mutate]);
+  }, [table, enableRealtime, mutate, demo]);
 
   return {
     data: data ?? null,

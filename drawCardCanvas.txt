@@ -1,0 +1,381 @@
+  // Render Framed Card on Transparent PNG Canvas (1080 x 680)
+  const drawCardCanvas = useCallback(
+    async (theme: CardTheme): Promise<HTMLCanvasElement | null> => {
+      if (!match) return null;
+      const canvas = document.createElement('canvas');
+      canvas.width = 1080;
+      canvas.height = 680;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return null;
+
+      const isDark = theme === 'dark';
+      const fontPrimary =
+        '"IBM Plex Sans Thai", "Prompt", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      const isVersus = match.matchType !== 'track' || !match.competitors;
+
+      // Helper: Rounded Rect
+      const roundRect = (
+        x: number,
+        y: number,
+        w: number,
+        h: number,
+        radius: number,
+        fill?: string | CanvasGradient,
+        stroke?: string,
+        strokeWidth = 2
+      ) => {
+        ctx.beginPath();
+        ctx.moveTo(x + radius, y);
+        ctx.lineTo(x + w - radius, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
+        ctx.lineTo(x + w, y + h - radius);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+        ctx.lineTo(x + radius, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
+        ctx.lineTo(x, y + radius);
+        ctx.quadraticCurveTo(x, y, x + radius, y);
+        ctx.closePath();
+        if (fill) {
+          ctx.fillStyle = fill;
+          ctx.fill();
+        }
+        if (stroke) {
+          ctx.strokeStyle = stroke;
+          ctx.lineWidth = strokeWidth;
+          ctx.stroke();
+        }
+      };
+
+      // 1. Transparent canvas (Clear outer space)
+      ctx.clearRect(0, 0, 1080, 680);
+
+      // 2. Main Framed Card
+      const cardX = 30;
+      const cardY = 30;
+      const cardW = 1020;
+      const cardH = 620;
+      const cardRadius = 32;
+
+      ctx.save();
+      ctx.shadowColor = isDark ? 'rgba(0, 0, 0, 0.4)' : 'rgba(0, 0, 0, 0.12)';
+      ctx.shadowBlur = 25;
+      ctx.shadowOffsetY = 10;
+
+      if (isDark) {
+        roundRect(cardX, cardY, cardW, cardH, cardRadius, '#181822', 'rgba(255, 255, 255, 0.16)', 2.5);
+      } else {
+        roundRect(cardX, cardY, cardW, cardH, cardRadius, '#FFFFFF', '#E4E4E7', 2.5);
+      }
+      ctx.restore();
+
+      // 3. Top Header Inside Card
+      const headerY = cardY + 30;
+
+      // Event Title (Left)
+      ctx.fillStyle = isDark ? '#FFFFFF' : '#09090B';
+      ctx.font = `900 30px ${fontPrimary}`;
+      ctx.textAlign = 'left';
+      ctx.fillText('ดุสิตสวรรค์เกมส์ 2026', cardX + 35, headerY + 29);
+
+      // School Name (Next to title)
+      ctx.fillStyle = isDark ? '#A1A1AA' : '#71717A';
+      ctx.font = `600 18px ${fontPrimary}`;
+      ctx.fillText(`•  ${CONTACT_INFO.schoolName}`, cardX + 345, headerY + 28);
+
+      // Right Capsules Group (Sport Pill & Match Result Tag)
+      const sportPillW = 180;
+      const sportPillX = cardX + cardW - 35 - sportPillW;
+      const pillGrad = ctx.createLinearGradient(sportPillX, 0, sportPillX + sportPillW, 0);
+      pillGrad.addColorStop(0, '#E6007E');
+      pillGrad.addColorStop(1, '#8B5CF6');
+      roundRect(sportPillX, headerY - 2, sportPillW, 40, 20, pillGrad, 'rgba(255, 255, 255, 0.3)', 1.5);
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = `bold 18px ${fontPrimary}`;
+      ctx.textAlign = 'center';
+      ctx.fillText(match.sportName, sportPillX + sportPillW / 2, headerY + 25);
+
+      // Match Result Capsule (Next to Sport Pill)
+      const tagW = 165;
+      const tagX = sportPillX - 12 - tagW;
+      const tagBg = isDark ? 'rgba(255, 255, 255, 0.08)' : '#F4F4F5';
+      const tagBorder = isDark ? 'rgba(255, 255, 255, 0.15)' : '#E4E4E7';
+      roundRect(tagX, headerY - 2, tagW, 40, 20, tagBg, tagBorder, 1.5);
+
+      ctx.fillStyle = isDark ? '#FFB2D9' : '#E11D48';
+      ctx.font = `bold 14px ${fontPrimary}`;
+      ctx.textAlign = 'center';
+      ctx.fillText('⚡ MATCH RESULT', tagX + tagW / 2, headerY + 24);
+
+      // Sub-header: Stage & Info
+      const metaY = headerY + 68;
+      ctx.fillStyle = isDark ? '#F4F4F5' : '#18181B';
+      ctx.font = `bold 24px ${fontPrimary}`;
+      ctx.textAlign = 'left';
+      ctx.fillText(match.stage, cardX + 35, metaY);
+
+      ctx.fillStyle = isDark ? '#9CA3AF' : '#71717A';
+      ctx.font = `500 18px ${fontPrimary}`;
+      ctx.textAlign = 'right';
+      ctx.fillText(`📅 ${match.date}  •  ⏰ ${match.time} น.  •  📍 ${match.location}`, cardX + cardW - 35, metaY);
+
+      // Divider
+      ctx.strokeStyle = isDark ? 'rgba(255, 255, 255, 0.1)' : '#E4E4E7';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(cardX + 35, metaY + 20);
+      ctx.lineTo(cardX + cardW - 35, metaY + 20);
+      ctx.stroke();
+
+      // 4. Content Area
+      const contentY = metaY + 38;
+
+      if (isVersus) {
+        // Versus Match: Balanced side-by-side boxes
+        const scoreA = match.teamA?.score ?? 0;
+        const scoreB = match.teamB?.score ?? 0;
+        const isWinnerA = scoreA > scoreB;
+        const isWinnerB = scoreB > scoreA;
+        const isDraw = scoreA === scoreB;
+
+        const teamCardW = (cardW - 70 - 90) / 2;
+        const teamCardH = 265;
+
+        // --- Team A Box (Left) ---
+        const teamAX = cardX + 35;
+        const bgA = isDark
+          ? isWinnerA
+            ? 'rgba(230, 0, 126, 0.18)'
+            : 'rgba(255, 255, 255, 0.04)'
+          : isWinnerA
+            ? '#FFF1F5'
+            : '#F8FAFC';
+        const borderA = isDark
+          ? isWinnerA
+            ? '#E6007E'
+            : 'rgba(255, 255, 255, 0.1)'
+          : isWinnerA
+            ? '#FDA4AF'
+            : '#E2E8F0';
+        roundRect(teamAX, contentY, teamCardW, teamCardH, 24, bgA, borderA, isWinnerA ? 2.5 : 1.5);
+
+        // Color Dot
+        ctx.beginPath();
+        ctx.arc(teamAX + 45, contentY + 60, 22, 0, Math.PI * 2);
+        ctx.fillStyle = match.teamA?.colorHex || '#E6007E';
+        ctx.fill();
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        // Team Name
+        ctx.fillStyle = isDark ? '#FFFFFF' : '#09090B';
+        ctx.font = `bold 32px ${fontPrimary}`;
+        ctx.textAlign = 'left';
+        ctx.fillText(match.teamA?.name || 'ทีม A', teamAX + 80, contentY + 68);
+
+        if (isWinnerA) {
+          roundRect(
+            teamAX + 80,
+            contentY + 92,
+            135,
+            30,
+            15,
+            isDark ? 'rgba(212, 175, 55, 0.2)' : '#FEF3C7',
+            isDark ? 'rgba(212, 175, 55, 0.8)' : '#F59E0B',
+            1.5
+          );
+          ctx.fillStyle = isDark ? '#FFD700' : '#D97706';
+          ctx.font = `bold 15px ${fontPrimary}`;
+          ctx.textAlign = 'center';
+          ctx.fillText('👑 WINNER', teamAX + 147, contentY + 113);
+        }
+
+        // Team A Score
+        ctx.fillStyle = isWinnerA ? (isDark ? '#FF2A93' : '#E11D48') : (isDark ? '#FFFFFF' : '#09090B');
+        ctx.font = `900 88px ${fontPrimary}`;
+        ctx.textAlign = 'center';
+        ctx.fillText(`${scoreA}`, teamAX + teamCardW / 2, contentY + 215);
+
+        // --- Center VS ---
+        const midX = teamAX + teamCardW + 45;
+        const midY = contentY + teamCardH / 2;
+        const vsBg = isDark ? '#22222D' : '#F4F4F5';
+        const vsBorder = isDark ? 'rgba(255, 255, 255, 0.2)' : '#E4E4E7';
+        roundRect(midX - 32, midY - 32, 64, 64, 32, vsBg, vsBorder, 1.5);
+        ctx.fillStyle = isDark ? '#9CA3AF' : '#71717A';
+        ctx.font = `bold 20px ${fontPrimary}`;
+        ctx.textAlign = 'center';
+        ctx.fillText('VS', midX, midY + 7);
+
+        // --- Team B Box (Right) ---
+        const teamBX = midX + 45;
+        const bgB = isDark
+          ? isWinnerB
+            ? 'rgba(230, 0, 126, 0.18)'
+            : 'rgba(255, 255, 255, 0.04)'
+          : isWinnerB
+            ? '#FFF1F5'
+            : '#F8FAFC';
+        const borderB = isDark
+          ? isWinnerB
+            ? '#E6007E'
+            : 'rgba(255, 255, 255, 0.1)'
+          : isWinnerB
+            ? '#FDA4AF'
+            : '#E2E8F0';
+        roundRect(teamBX, contentY, teamCardW, teamCardH, 24, bgB, borderB, isWinnerB ? 2.5 : 1.5);
+
+        ctx.beginPath();
+        ctx.arc(teamBX + 45, contentY + 60, 22, 0, Math.PI * 2);
+        ctx.fillStyle = match.teamB?.colorHex || '#3B82F6';
+        ctx.fill();
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        ctx.fillStyle = isDark ? '#FFFFFF' : '#09090B';
+        ctx.font = `bold 32px ${fontPrimary}`;
+        ctx.textAlign = 'left';
+        ctx.fillText(match.teamB?.name || 'ทีม B', teamBX + 80, contentY + 68);
+
+        if (isWinnerB) {
+          roundRect(
+            teamBX + 80,
+            contentY + 92,
+            135,
+            30,
+            15,
+            isDark ? 'rgba(212, 175, 55, 0.2)' : '#FEF3C7',
+            isDark ? 'rgba(212, 175, 55, 0.8)' : '#F59E0B',
+            1.5
+          );
+          ctx.fillStyle = isDark ? '#FFD700' : '#D97706';
+          ctx.font = `bold 15px ${fontPrimary}`;
+          ctx.textAlign = 'center';
+          ctx.fillText('👑 WINNER', teamBX + 147, contentY + 113);
+        }
+
+        ctx.fillStyle = isWinnerB ? (isDark ? '#FF2A93' : '#E11D48') : (isDark ? '#FFFFFF' : '#09090B');
+        ctx.font = `900 88px ${fontPrimary}`;
+        ctx.textAlign = 'center';
+        ctx.fillText(`${scoreB}`, teamBX + teamCardW / 2, contentY + 215);
+
+        // Outcome Ribbon
+        const ribbonY = contentY + teamCardH + 16;
+        const ribbonW = cardW - 70;
+        const ribbonBg = isDark ? 'rgba(255, 255, 255, 0.05)' : '#F4F4F5';
+        const ribbonBorder = isDark ? 'rgba(255, 255, 255, 0.08)' : '#E4E4E7';
+        roundRect(cardX + 35, ribbonY, ribbonW, 44, 12, ribbonBg, ribbonBorder, 1);
+
+        ctx.fillStyle = isDraw ? (isDark ? '#E2E8F0' : '#52525B') : (isDark ? '#FCD34D' : '#D97706');
+        ctx.font = `bold 18px ${fontPrimary}`;
+        ctx.textAlign = 'center';
+        if (isDraw) {
+          ctx.fillText('🤝 ผลการแข่งขันเสร็จสิ้น: เสมอกัน', cardX + cardW / 2, ribbonY + 28);
+        } else {
+          const winName = isWinnerA ? match.teamA?.name : match.teamB?.name;
+          ctx.fillText(`🏆 ชนะเลิศ: ${winName}`, cardX + cardW / 2, ribbonY + 28);
+        }
+      } else {
+        // Track Match: 2-column list inside card
+        const sorted = [...(match.competitors || [])].sort((a, b) => (a.place || 99) - (b.place || 99));
+        const colW = (cardW - 70 - 20) / 2;
+        const rowH = 78;
+
+        sorted.slice(0, 6).forEach((comp, idx) => {
+          const col = idx % 2;
+          const row = Math.floor(idx / 2);
+
+          const itemX = cardX + 35 + col * (colW + 20);
+          const itemY = contentY + row * (rowH + 10);
+          const isWinner = comp.place === 1;
+
+          const rowBg = isDark
+            ? isWinner
+              ? 'rgba(212, 175, 55, 0.16)'
+              : 'rgba(255, 255, 255, 0.04)'
+            : isWinner
+              ? '#FEF3C7'
+              : '#F8FAFC';
+          const rowBorder = isDark
+            ? isWinner
+              ? 'rgba(212, 175, 55, 0.6)'
+              : 'rgba(255, 255, 255, 0.08)'
+            : isWinner
+              ? '#F59E0B'
+              : '#E4E4E7';
+
+          roundRect(itemX, itemY, colW, rowH, 16, rowBg, rowBorder, isWinner ? 2 : 1);
+
+          let medalText = `#${comp.place || idx + 1}`;
+          let medalColor = isDark ? '#9CA3AF' : '#71717A';
+          if (comp.place === 1) {
+            medalText = '🥇 ที่ 1';
+            medalColor = isDark ? '#FBBF24' : '#D97706';
+          } else if (comp.place === 2) {
+            medalText = '🥈 ที่ 2';
+            medalColor = isDark ? '#E2E8F0' : '#475569';
+          } else if (comp.place === 3) {
+            medalText = '🥉 ที่ 3';
+            medalColor = isDark ? '#CD7F32' : '#C2410C';
+          }
+
+          ctx.fillStyle = medalColor;
+          ctx.font = `bold 20px ${fontPrimary}`;
+          ctx.textAlign = 'left';
+          ctx.fillText(medalText, itemX + 18, itemY + 47);
+
+          // Lane Pill
+          roundRect(itemX + 105, itemY + 22, 48, 34, 8, isDark ? 'rgba(255,255,255,0.08)' : '#E4E4E7');
+          ctx.fillStyle = isDark ? '#CBD5E1' : '#52525B';
+          ctx.font = `bold 16px ${fontPrimary}`;
+          ctx.textAlign = 'center';
+          ctx.fillText(`L${comp.lane}`, itemX + 129, itemY + 45);
+
+          // Color Dot
+          ctx.beginPath();
+          ctx.arc(itemX + 175, itemY + 39, 12, 0, Math.PI * 2);
+          ctx.fillStyle = comp.colorHex || '#FF1493';
+          ctx.fill();
+          ctx.strokeStyle = '#FFFFFF';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          // Competitor Name
+          ctx.fillStyle = isDark ? '#FFFFFF' : '#09090B';
+          ctx.font = `bold 20px ${fontPrimary}`;
+          ctx.textAlign = 'left';
+          ctx.fillText(comp.name, itemX + 200, itemY + 46);
+
+          // Score
+          ctx.fillStyle = isWinner
+            ? isDark
+              ? '#FBBF24'
+              : '#D97706'
+            : isDark
+              ? '#F4F4F5'
+              : '#09090B';
+          ctx.font = `bold 24px ${fontPrimary}`;
+          ctx.textAlign = 'right';
+          ctx.fillText(comp.score !== undefined ? `${comp.score}` : '-', itemX + colW - 18, itemY + 47);
+        });
+      }
+
+      // 5. Card Footer
+      const footerY = cardY + cardH - 36;
+      ctx.fillStyle = isDark ? '#71717A' : '#A1A1AA';
+      ctx.font = `500 15px ${fontPrimary}`;
+      ctx.textAlign = 'left';
+      ctx.fillText('🏆 ติดตามผลการแข่งขันและตารางสด', cardX + 35, footerY);
+
+      ctx.fillStyle = isDark ? '#FFB2D9' : '#E11D48';
+      ctx.font = `bold 15px ${fontPrimary}`;
+      ctx.textAlign = 'right';
+      ctx.fillText('dusitsawan.vercel.app  •  IG: @dusitsawan', cardX + cardW - 35, footerY);
+
+      return canvas;
+    },
+    [match]
+  );
+

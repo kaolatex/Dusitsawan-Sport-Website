@@ -9,6 +9,7 @@ import LoadingState, { ErrorState } from '@/components/ui/loading-state';
 import { useMatches, useMedals, useNews, useSports, useGallery, useAthletes, useStaff, useCheerMessages, useSiteSettings } from '@/hooks/useData';
 import { Trophy, Calendar, ArrowRight, ArrowUpRight, Newspaper, Image as ImageIcon, Users, MessageSquare, Pin, UserCheck } from 'lucide-react';
 import CountdownSplash, { FloatingCountdownTrigger } from '@/components/ui/countdown-splash';
+import DemoNoticeModal from '@/components/ui/demo-notice-modal';
 import { StaffCard } from '@/app/about/page';
 export default function HomePage() {
   const [isSplashOpen, setIsSplashOpen] = React.useState(false);
@@ -76,6 +77,8 @@ export default function HomePage() {
 
   return (
     <div className="relative overflow-hidden min-h-screen">
+      <DemoNoticeModal />
+
       {settings?.is_countdown_active && settings.event_date && (
         <>
           <CountdownSplash 

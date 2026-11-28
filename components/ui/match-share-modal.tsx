@@ -10,6 +10,7 @@ import {
   Check,
   Trophy,
   Smartphone,
+  Monitor,
   Flame,
   Sun,
   Moon,
@@ -29,6 +30,7 @@ export default function MatchShareModal({ match, isOpen, onClose }: MatchShareMo
   const [copiedLink, setCopiedLink] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
   const [cardTheme, setCardTheme] = useState<CardTheme>('dark');
+  const [cardLayout, setCardLayout] = useState<'horizontal' | 'vertical'>('vertical');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const showToast = (msg: string) => {
@@ -66,31 +68,25 @@ export default function MatchShareModal({ match, isOpen, onClose }: MatchShareMo
     return `🏆 ผลการแข่งขัน: ${match.sportName} (${match.stage})\n📅 วันที่: ${match.date} เวลา ${match.time} น. @ ${match.location}\n\n${resultText}\n\n✨ ติดตามผลกีฬาสีและตารางแข่งขันได้ที่เว็บ ${school}\n${typeof window !== 'undefined' ? window.location.origin + '/schedule' : ''}`;
   }, [match]);
 
-  // Render Framed Card on Transparent PNG Canvas (1080 x 680)
+  // Render Framed Card on Transparent PNG Canvas
   const drawCardCanvas = useCallback(
-    async (theme: CardTheme): Promise<HTMLCanvasElement | null> => {
+    async (theme: CardTheme, layout: 'horizontal' | 'vertical'): Promise<HTMLCanvasElement | null> => {
       if (!match) return null;
       const canvas = document.createElement('canvas');
+      const isVertical = layout === 'vertical';
       canvas.width = 1080;
-      canvas.height = 680;
+      canvas.height = isVertical ? 1920 : 680;
       const ctx = canvas.getContext('2d');
       if (!ctx) return null;
 
       const isDark = theme === 'dark';
-      const fontPrimary =
-        '"IBM Plex Sans Thai", "Prompt", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      const fontPrimary = '"IBM Plex Sans Thai", "Prompt", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
       const isVersus = match.matchType !== 'track' || !match.competitors;
 
-      // Helper: Rounded Rect
       const roundRect = (
-        x: number,
-        y: number,
-        w: number,
-        h: number,
-        radius: number,
-        fill?: string | CanvasGradient,
-        stroke?: string,
-        strokeWidth = 2
+        x: number, y: number, w: number, h: number,
+        radius: number, fill?: string | CanvasGradient,
+        stroke?: string, strokeWidth = 2
       ) => {
         ctx.beginPath();
         ctx.moveTo(x + radius, y);
@@ -114,20 +110,57 @@ export default function MatchShareModal({ match, isOpen, onClose }: MatchShareMo
         }
       };
 
-      // 1. Transparent canvas (Clear outer space)
-      ctx.clearRect(0, 0, 1080, 680);
+      let cardX = 30;
+      let cardY = 30;
+      let cardW = 1020;
+      let cardH = 620;
 
-      // 2. Main Framed Card
-      const cardX = 30;
-      const cardY = 30;
-      const cardW = 1020;
-      const cardH = 620;
+      if (isVertical) {
+        // IG Story Native Layout: Beautiful Blurred Background
+        ctx.fillStyle = isDark ? '#09090B' : '#F4F4F5';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        
+        const drawGlow = (cx: number, cy: number, color: string, radius: number) => {
+          const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius);
+          grad.addColorStop(0, color + (isDark ? '55' : '33'));
+          grad.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+        };
+
+        const colorA = match.teamA?.colorHex || '#E6007E';
+        const colorB = match.teamB?.colorHex || '#3B82F6';
+        const colorTrack = match.competitors?.[0]?.colorHex || '#8B5CF6';
+
+        if (isVersus) {
+          drawGlow(1080 * 0.1, 1920 * 0.15, colorA, 900);
+          drawGlow(1080 * 0.9, 1920 * 0.85, colorB, 900);
+        } else {
+          drawGlow(1080 * 0.5, 1920 * 0.2, colorTrack, 1000);
+          drawGlow(1080 * 0.5, 1920 * 0.8, '#E6007E', 1000);
+        }
+
+        // Adjust card layout to be a floating widget in the center
+        cardW = 960;
+        cardH = 620; 
+        cardX = (1080 - cardW) / 2;
+        cardY = (1920 - cardH) / 2;
+        
+        // Subtle header for the story
+        ctx.fillStyle = isDark ? 'rgba(255,255,255,0.7)' : 'rgba(0,0,0,0.5)';
+        ctx.font = `bold 32px ${fontPrimary}`;
+        ctx.textAlign = 'center';
+        ctx.fillText('ดุสิตสวรรค์เกมส์ 2026', 1080 / 2, cardY - 60);
+      } else {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+
+      // Main Framed Card (Both Horizontal and Vertical)
       const cardRadius = 32;
-
       ctx.save();
-      ctx.shadowColor = isDark ? 'rgba(0, 0, 0, 0.4)' : 'rgba(0, 0, 0, 0.12)';
-      ctx.shadowBlur = 25;
-      ctx.shadowOffsetY = 10;
+      ctx.shadowColor = isDark ? 'rgba(0, 0, 0, 0.6)' : 'rgba(0, 0, 0, 0.18)';
+      ctx.shadowBlur = isVertical ? 60 : 25;
+      ctx.shadowOffsetY = isVertical ? 30 : 10;
 
       if (isDark) {
         roundRect(cardX, cardY, cardW, cardH, cardRadius, '#181822', 'rgba(255, 255, 255, 0.16)', 2.5);
@@ -136,21 +169,19 @@ export default function MatchShareModal({ match, isOpen, onClose }: MatchShareMo
       }
       ctx.restore();
 
-      // 3. Top Header Inside Card
       const headerY = cardY + 30;
+      let contentY = 0;
 
-      // Event Title (Left)
+      // Header Inside Card
       ctx.fillStyle = isDark ? '#FFFFFF' : '#09090B';
       ctx.font = `900 30px ${fontPrimary}`;
       ctx.textAlign = 'left';
       ctx.fillText('ดุสิตสวรรค์เกมส์ 2026', cardX + 35, headerY + 29);
 
-      // School Name (Next to title)
       ctx.fillStyle = isDark ? '#A1A1AA' : '#71717A';
       ctx.font = `600 18px ${fontPrimary}`;
       ctx.fillText(`•  ${CONTACT_INFO.schoolName}`, cardX + 345, headerY + 28);
 
-      // Right Capsules Group (Sport Pill & Match Result Tag)
       const sportPillW = 180;
       const sportPillX = cardX + cardW - 35 - sportPillW;
       const pillGrad = ctx.createLinearGradient(sportPillX, 0, sportPillX + sportPillW, 0);
@@ -163,7 +194,6 @@ export default function MatchShareModal({ match, isOpen, onClose }: MatchShareMo
       ctx.textAlign = 'center';
       ctx.fillText(match.sportName, sportPillX + sportPillW / 2, headerY + 25);
 
-      // Match Result Capsule (Next to Sport Pill)
       const tagW = 165;
       const tagX = sportPillX - 12 - tagW;
       const tagBg = isDark ? 'rgba(255, 255, 255, 0.08)' : '#F4F4F5';
@@ -175,7 +205,6 @@ export default function MatchShareModal({ match, isOpen, onClose }: MatchShareMo
       ctx.textAlign = 'center';
       ctx.fillText('⚡ MATCH RESULT', tagX + tagW / 2, headerY + 24);
 
-      // Sub-header: Stage & Info
       const metaY = headerY + 68;
       ctx.fillStyle = isDark ? '#F4F4F5' : '#18181B';
       ctx.font = `bold 24px ${fontPrimary}`;
@@ -187,7 +216,6 @@ export default function MatchShareModal({ match, isOpen, onClose }: MatchShareMo
       ctx.textAlign = 'right';
       ctx.fillText(`📅 ${match.date}  •  ⏰ ${match.time} น.  •  📍 ${match.location}`, cardX + cardW - 35, metaY);
 
-      // Divider
       ctx.strokeStyle = isDark ? 'rgba(255, 255, 255, 0.1)' : '#E4E4E7';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
@@ -195,11 +223,9 @@ export default function MatchShareModal({ match, isOpen, onClose }: MatchShareMo
       ctx.lineTo(cardX + cardW - 35, metaY + 20);
       ctx.stroke();
 
-      // 4. Content Area
-      const contentY = metaY + 38;
+      contentY = metaY + 38;
 
       if (isVersus) {
-        // Versus Match: Balanced side-by-side boxes
         const scoreA = match.teamA?.score ?? 0;
         const scoreB = match.teamB?.score ?? 0;
         const isWinnerA = scoreA > scoreB;
@@ -209,25 +235,11 @@ export default function MatchShareModal({ match, isOpen, onClose }: MatchShareMo
         const teamCardW = (cardW - 70 - 90) / 2;
         const teamCardH = 265;
 
-        // --- Team A Box (Left) ---
         const teamAX = cardX + 35;
-        const bgA = isDark
-          ? isWinnerA
-            ? 'rgba(230, 0, 126, 0.18)'
-            : 'rgba(255, 255, 255, 0.04)'
-          : isWinnerA
-            ? '#FFF1F5'
-            : '#F8FAFC';
-        const borderA = isDark
-          ? isWinnerA
-            ? '#E6007E'
-            : 'rgba(255, 255, 255, 0.1)'
-          : isWinnerA
-            ? '#FDA4AF'
-            : '#E2E8F0';
+        const bgA = isDark ? (isWinnerA ? 'rgba(230, 0, 126, 0.18)' : 'rgba(255, 255, 255, 0.04)') : (isWinnerA ? '#FFF1F5' : '#F8FAFC');
+        const borderA = isDark ? (isWinnerA ? '#E6007E' : 'rgba(255, 255, 255, 0.1)') : (isWinnerA ? '#FDA4AF' : '#E2E8F0');
         roundRect(teamAX, contentY, teamCardW, teamCardH, 24, bgA, borderA, isWinnerA ? 2.5 : 1.5);
 
-        // Color Dot
         ctx.beginPath();
         ctx.arc(teamAX + 45, contentY + 60, 22, 0, Math.PI * 2);
         ctx.fillStyle = match.teamA?.colorHex || '#E6007E';
@@ -236,36 +248,24 @@ export default function MatchShareModal({ match, isOpen, onClose }: MatchShareMo
         ctx.lineWidth = 2.5;
         ctx.stroke();
 
-        // Team Name
         ctx.fillStyle = isDark ? '#FFFFFF' : '#09090B';
         ctx.font = `bold 32px ${fontPrimary}`;
         ctx.textAlign = 'left';
         ctx.fillText(match.teamA?.name || 'ทีม A', teamAX + 80, contentY + 68);
 
         if (isWinnerA) {
-          roundRect(
-            teamAX + 80,
-            contentY + 92,
-            135,
-            30,
-            15,
-            isDark ? 'rgba(212, 175, 55, 0.2)' : '#FEF3C7',
-            isDark ? 'rgba(212, 175, 55, 0.8)' : '#F59E0B',
-            1.5
-          );
+          roundRect(teamAX + 80, contentY + 92, 135, 30, 15, isDark ? 'rgba(212, 175, 55, 0.2)' : '#FEF3C7', isDark ? 'rgba(212, 175, 55, 0.8)' : '#F59E0B', 1.5);
           ctx.fillStyle = isDark ? '#FFD700' : '#D97706';
           ctx.font = `bold 15px ${fontPrimary}`;
           ctx.textAlign = 'center';
           ctx.fillText('👑 WINNER', teamAX + 147, contentY + 113);
         }
 
-        // Team A Score
         ctx.fillStyle = isWinnerA ? (isDark ? '#FF2A93' : '#E11D48') : (isDark ? '#FFFFFF' : '#09090B');
         ctx.font = `900 88px ${fontPrimary}`;
         ctx.textAlign = 'center';
         ctx.fillText(`${scoreA}`, teamAX + teamCardW / 2, contentY + 215);
 
-        // --- Center VS ---
         const midX = teamAX + teamCardW + 45;
         const midY = contentY + teamCardH / 2;
         const vsBg = isDark ? '#22222D' : '#F4F4F5';
@@ -276,22 +276,9 @@ export default function MatchShareModal({ match, isOpen, onClose }: MatchShareMo
         ctx.textAlign = 'center';
         ctx.fillText('VS', midX, midY + 7);
 
-        // --- Team B Box (Right) ---
         const teamBX = midX + 45;
-        const bgB = isDark
-          ? isWinnerB
-            ? 'rgba(230, 0, 126, 0.18)'
-            : 'rgba(255, 255, 255, 0.04)'
-          : isWinnerB
-            ? '#FFF1F5'
-            : '#F8FAFC';
-        const borderB = isDark
-          ? isWinnerB
-            ? '#E6007E'
-            : 'rgba(255, 255, 255, 0.1)'
-          : isWinnerB
-            ? '#FDA4AF'
-            : '#E2E8F0';
+        const bgB = isDark ? (isWinnerB ? 'rgba(230, 0, 126, 0.18)' : 'rgba(255, 255, 255, 0.04)') : (isWinnerB ? '#FFF1F5' : '#F8FAFC');
+        const borderB = isDark ? (isWinnerB ? '#E6007E' : 'rgba(255, 255, 255, 0.1)') : (isWinnerB ? '#FDA4AF' : '#E2E8F0');
         roundRect(teamBX, contentY, teamCardW, teamCardH, 24, bgB, borderB, isWinnerB ? 2.5 : 1.5);
 
         ctx.beginPath();
@@ -308,16 +295,7 @@ export default function MatchShareModal({ match, isOpen, onClose }: MatchShareMo
         ctx.fillText(match.teamB?.name || 'ทีม B', teamBX + 80, contentY + 68);
 
         if (isWinnerB) {
-          roundRect(
-            teamBX + 80,
-            contentY + 92,
-            135,
-            30,
-            15,
-            isDark ? 'rgba(212, 175, 55, 0.2)' : '#FEF3C7',
-            isDark ? 'rgba(212, 175, 55, 0.8)' : '#F59E0B',
-            1.5
-          );
+          roundRect(teamBX + 80, contentY + 92, 135, 30, 15, isDark ? 'rgba(212, 175, 55, 0.2)' : '#FEF3C7', isDark ? 'rgba(212, 175, 55, 0.8)' : '#F59E0B', 1.5);
           ctx.fillStyle = isDark ? '#FFD700' : '#D97706';
           ctx.font = `bold 15px ${fontPrimary}`;
           ctx.textAlign = 'center';
@@ -329,7 +307,6 @@ export default function MatchShareModal({ match, isOpen, onClose }: MatchShareMo
         ctx.textAlign = 'center';
         ctx.fillText(`${scoreB}`, teamBX + teamCardW / 2, contentY + 215);
 
-        // Outcome Ribbon
         const ribbonY = contentY + teamCardH + 16;
         const ribbonW = cardW - 70;
         const ribbonBg = isDark ? 'rgba(255, 255, 255, 0.05)' : '#F4F4F5';
@@ -346,7 +323,6 @@ export default function MatchShareModal({ match, isOpen, onClose }: MatchShareMo
           ctx.fillText(`🏆 ชนะเลิศ: ${winName}`, cardX + cardW / 2, ribbonY + 28);
         }
       } else {
-        // Track Match: 2-column list inside card
         const sorted = [...(match.competitors || [])].sort((a, b) => (a.place || 99) - (b.place || 99));
         const colW = (cardW - 70 - 20) / 2;
         const rowH = 78;
@@ -359,20 +335,8 @@ export default function MatchShareModal({ match, isOpen, onClose }: MatchShareMo
           const itemY = contentY + row * (rowH + 10);
           const isWinner = comp.place === 1;
 
-          const rowBg = isDark
-            ? isWinner
-              ? 'rgba(212, 175, 55, 0.16)'
-              : 'rgba(255, 255, 255, 0.04)'
-            : isWinner
-              ? '#FEF3C7'
-              : '#F8FAFC';
-          const rowBorder = isDark
-            ? isWinner
-              ? 'rgba(212, 175, 55, 0.6)'
-              : 'rgba(255, 255, 255, 0.08)'
-            : isWinner
-              ? '#F59E0B'
-              : '#E4E4E7';
+          const rowBg = isDark ? (isWinner ? 'rgba(212, 175, 55, 0.16)' : 'rgba(255, 255, 255, 0.04)') : (isWinner ? '#FEF3C7' : '#F8FAFC');
+          const rowBorder = isDark ? (isWinner ? 'rgba(212, 175, 55, 0.6)' : 'rgba(255, 255, 255, 0.08)') : (isWinner ? '#F59E0B' : '#E4E4E7');
 
           roundRect(itemX, itemY, colW, rowH, 16, rowBg, rowBorder, isWinner ? 2 : 1);
 
@@ -394,14 +358,12 @@ export default function MatchShareModal({ match, isOpen, onClose }: MatchShareMo
           ctx.textAlign = 'left';
           ctx.fillText(medalText, itemX + 18, itemY + 47);
 
-          // Lane Pill
           roundRect(itemX + 105, itemY + 22, 48, 34, 8, isDark ? 'rgba(255,255,255,0.08)' : '#E4E4E7');
           ctx.fillStyle = isDark ? '#CBD5E1' : '#52525B';
           ctx.font = `bold 16px ${fontPrimary}`;
           ctx.textAlign = 'center';
           ctx.fillText(`L${comp.lane}`, itemX + 129, itemY + 45);
 
-          // Color Dot
           ctx.beginPath();
           ctx.arc(itemX + 175, itemY + 39, 12, 0, Math.PI * 2);
           ctx.fillStyle = comp.colorHex || '#FF1493';
@@ -410,27 +372,18 @@ export default function MatchShareModal({ match, isOpen, onClose }: MatchShareMo
           ctx.lineWidth = 2;
           ctx.stroke();
 
-          // Competitor Name
           ctx.fillStyle = isDark ? '#FFFFFF' : '#09090B';
           ctx.font = `bold 20px ${fontPrimary}`;
           ctx.textAlign = 'left';
           ctx.fillText(comp.name, itemX + 200, itemY + 46);
 
-          // Score
-          ctx.fillStyle = isWinner
-            ? isDark
-              ? '#FBBF24'
-              : '#D97706'
-            : isDark
-              ? '#F4F4F5'
-              : '#09090B';
+          ctx.fillStyle = isWinner ? (isDark ? '#FBBF24' : '#D97706') : (isDark ? '#F4F4F5' : '#09090B');
           ctx.font = `bold 24px ${fontPrimary}`;
           ctx.textAlign = 'right';
           ctx.fillText(comp.score !== undefined ? `${comp.score}` : '-', itemX + colW - 18, itemY + 47);
         });
       }
 
-      // 5. Card Footer
       const footerY = cardY + cardH - 36;
       ctx.fillStyle = isDark ? '#71717A' : '#A1A1AA';
       ctx.font = `500 15px ${fontPrimary}`;
@@ -446,13 +399,12 @@ export default function MatchShareModal({ match, isOpen, onClose }: MatchShareMo
     },
     [match]
   );
-
-  // Handle Download Framed Card as PNG
+  //
   const handleDownloadImage = async () => {
     if (!match) return;
     try {
       setIsGenerating(true);
-      const canvas = await drawCardCanvas(cardTheme);
+      const canvas = await drawCardCanvas(cardTheme, cardLayout);
       if (!canvas) throw new Error('Cannot create canvas');
 
       const dataUrl = canvas.toDataURL('image/png');
@@ -474,7 +426,7 @@ export default function MatchShareModal({ match, isOpen, onClose }: MatchShareMo
     if (!match) return;
     try {
       setIsGenerating(true);
-      const canvas = await drawCardCanvas(cardTheme);
+      const canvas = await drawCardCanvas(cardTheme, cardLayout);
       if (!canvas) throw new Error('Cannot create canvas');
 
       const blob = await new Promise<Blob | null>((resolve) =>
@@ -590,6 +542,32 @@ export default function MatchShareModal({ match, isOpen, onClose }: MatchShareMo
               </div>
 
               <div className="flex items-center gap-2">
+                <div className="inline-flex p-0.5 bg-surface border border-border/70 rounded-xl gap-0.5 mr-2">
+                  <button
+                    type="button"
+                    onClick={() => setCardLayout('vertical')}
+                    className={`p-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 transition-all cursor-pointer ${cardLayout === 'vertical'
+                        ? (isDark ? 'bg-zinc-800 text-white shadow-xs' : 'bg-white text-zinc-900 shadow-xs border border-zinc-200')
+                        : 'text-text-secondary hover:text-text-primary'
+                      }`}
+                    title="IG Story (9:16)"
+                  >
+                    <Smartphone size={14} />
+                    <span className="hidden sm:inline text-[11px]">IG Story</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setCardLayout('horizontal')}
+                    className={`p-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 transition-all cursor-pointer ${cardLayout === 'horizontal'
+                        ? (isDark ? 'bg-zinc-800 text-white shadow-xs' : 'bg-white text-zinc-900 shadow-xs border border-zinc-200')
+                        : 'text-text-secondary hover:text-text-primary'
+                      }`}
+                    title="แนวนอน"
+                  >
+                    <Monitor size={14} />
+                    <span className="hidden sm:inline text-[11px]">แนวนอน</span>
+                  </button>
+                </div>
                 {/* Theme Switcher: Dark vs White */}
                 <div className="inline-flex p-0.5 bg-surface border border-border/70 rounded-xl gap-0.5">
                   <button
@@ -633,17 +611,37 @@ export default function MatchShareModal({ match, isOpen, onClose }: MatchShareMo
               {/* Outer Transparent Checkerboard Area */}
               <div
                 className="w-full relative rounded-2xl p-2.5 sm:p-3 flex justify-center items-center overflow-hidden border border-border/40"
-                style={{
-                  backgroundImage:
-                    'radial-gradient(circle, #555 10%, transparent 11%), radial-gradient(circle, #555 10%, transparent 11%)',
-                  backgroundSize: '16px 16px',
-                  backgroundPosition: '0 0, 8px 8px',
-                  backgroundColor: 'rgba(0,0,0,0.35)',
-                }}
+                style={
+                  cardLayout === 'vertical'
+                    ? {
+                        aspectRatio: '9/16',
+                        maxHeight: '55vh',
+                        margin: '0 auto',
+                        background: isDark ? '#09090B' : '#F4F4F5',
+                      }
+                    : {
+                        backgroundImage:
+                          'radial-gradient(circle, #555 10%, transparent 11%), radial-gradient(circle, #555 10%, transparent 11%)',
+                        backgroundSize: '16px 16px',
+                        backgroundPosition: '0 0, 8px 8px',
+                        backgroundColor: 'rgba(0,0,0,0.35)',
+                      }
+                }
               >
+                {/* Simulated Glow for Vertical Preview */}
+                {cardLayout === 'vertical' && (
+                  <div 
+                    className="absolute inset-0 opacity-40 mix-blend-screen pointer-events-none" 
+                    style={{
+                      background: `radial-gradient(circle at 10% 15%, ${match.teamA?.colorHex || '#E6007E'} 0%, transparent 60%), radial-gradient(circle at 90% 85%, ${match.teamB?.colorHex || '#3B82F6'} 0%, transparent 60%)`
+                    }} 
+                  />
+                )}
+
                 {/* The Framed Card Itself */}
                 <div
-                  className={`w-full rounded-2xl p-4 sm:p-5 flex flex-col justify-between transition-all select-none border shadow-2xl ${isDark
+                  style={{ aspectRatio: '16/9', maxHeight: cardLayout === 'vertical' ? 'auto' : '55vh', margin: '0 auto', width: cardLayout === 'vertical' ? '90%' : '100%', zIndex: 10 }}
+                  className={`w-full rounded-2xl p-4 sm:p-5 flex flex-col justify-between transition-all select-none border shadow-2xl overflow-hidden ${isDark
                       ? 'bg-[#181822] border-white/15 text-white'
                       : 'bg-white border-zinc-200 text-zinc-900'
                     }`}

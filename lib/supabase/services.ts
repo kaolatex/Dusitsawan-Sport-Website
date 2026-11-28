@@ -2,6 +2,23 @@ import { getSupabase } from './client';
 import { assembleSports, mapGallery, mapMatch, mapMedal, mapNews } from './mappers';
 import type { TablesInsert, TablesUpdate } from './database.types';
 import type { GalleryImage, MatchSchedule, NewsItem, SportCategory, TeamScore } from '@/types';
+import {
+  isDemoMode,
+  MOCK_ATHLETES,
+  MOCK_GALLERY,
+  MOCK_MATCHES,
+  MOCK_MEDALS,
+  MOCK_NEWS,
+  MOCK_SITE_SETTINGS,
+  MOCK_SPORTS,
+  MOCK_STAFF,
+  addMockCheerMessage,
+  getMockCheerMessages,
+  getMockPageViews,
+  getMockPhotoWall,
+  incrementMockPageView,
+  likeMockPhoto,
+} from '@/lib/mock-data';
 
 function extractErrorObject(error: any): Record<string, any> {
   if (!error) return {};
@@ -57,86 +74,132 @@ function handleDbError(error: any) {
 }
 
 export async function fetchSports(): Promise<SportCategory[]> {
-  const supabase = getSupabase();
-  const [sportsRes, subsRes, athletesRes] = await Promise.all([
-    supabase.from('sports').select('*').order('sort_order'),
-    supabase.from('sport_subcategories').select('*').order('sort_order'),
-    supabase.from('athletes').select('*'),
-  ]);
+  if (isDemoMode()) return MOCK_SPORTS;
+  try {
+    const supabase = getSupabase();
+    const [sportsRes, subsRes, athletesRes] = await Promise.all([
+      supabase.from('sports').select('*').order('sort_order'),
+      supabase.from('sport_subcategories').select('*').order('sort_order'),
+      supabase.from('athletes').select('*'),
+    ]);
 
-  if (sportsRes.error) handleDbError(sportsRes.error);
-  if (subsRes.error) handleDbError(subsRes.error);
-  if (athletesRes.error) handleDbError(athletesRes.error);
+    if (sportsRes.error) handleDbError(sportsRes.error);
+    if (subsRes.error) handleDbError(subsRes.error);
+    if (athletesRes.error) handleDbError(athletesRes.error);
 
-  return assembleSports(sportsRes.data ?? [], subsRes.data ?? [], athletesRes.data ?? []);
+    return assembleSports(sportsRes.data ?? [], subsRes.data ?? [], athletesRes.data ?? []);
+  } catch (err) {
+    console.warn('[Demo Fallback] fetchSports failed, using MOCK_SPORTS:', err);
+    return MOCK_SPORTS;
+  }
 }
 
 export async function fetchMatches(): Promise<MatchSchedule[]> {
-  const supabase = getSupabase();
-  const { data, error } = await supabase
-    .from('matches')
-    .select('*')
-    .order('date', { ascending: false })
-    .order('time', { ascending: false });
+  if (isDemoMode()) return MOCK_MATCHES;
+  try {
+    const supabase = getSupabase();
+    const { data, error } = await supabase
+      .from('matches')
+      .select('*')
+      .order('date', { ascending: false })
+      .order('time', { ascending: false });
 
-  if (error) handleDbError(error);
-  return (data ?? []).map(mapMatch);
+    if (error) handleDbError(error);
+    return (data ?? []).map(mapMatch);
+  } catch (err) {
+    console.warn('[Demo Fallback] fetchMatches failed, using MOCK_MATCHES:', err);
+    return MOCK_MATCHES;
+  }
 }
 
 export async function fetchNews(): Promise<NewsItem[]> {
-  const supabase = getSupabase();
-  const { data, error } = await supabase
-    .from('news')
-    .select('*')
-    .order('date', { ascending: false });
+  if (isDemoMode()) return MOCK_NEWS;
+  try {
+    const supabase = getSupabase();
+    const { data, error } = await supabase
+      .from('news')
+      .select('*')
+      .order('date', { ascending: false });
 
-  if (error) handleDbError(error);
-  return (data ?? []).map(mapNews);
+    if (error) handleDbError(error);
+    return (data ?? []).map(mapNews);
+  } catch (err) {
+    console.warn('[Demo Fallback] fetchNews failed, using MOCK_NEWS:', err);
+    return MOCK_NEWS;
+  }
 }
 
 export async function fetchGallery(): Promise<GalleryImage[]> {
-  const supabase = getSupabase();
-  const { data, error } = await supabase
-    .from('gallery')
-    .select('*')
-    .order('date', { ascending: false });
+  if (isDemoMode()) return MOCK_GALLERY;
+  try {
+    const supabase = getSupabase();
+    const { data, error } = await supabase
+      .from('gallery')
+      .select('*')
+      .order('date', { ascending: false });
 
-  if (error) handleDbError(error);
-  return (data ?? []).map(mapGallery);
+    if (error) handleDbError(error);
+    return (data ?? []).map(mapGallery);
+  } catch (err) {
+    console.warn('[Demo Fallback] fetchGallery failed, using MOCK_GALLERY:', err);
+    return MOCK_GALLERY;
+  }
 }
 
 export async function fetchMedals(): Promise<TeamScore[]> {
-  const supabase = getSupabase();
-  const { data, error } = await supabase
-    .from('medals')
-    .select('*')
-    .order('total_points', { ascending: false });
+  if (isDemoMode()) return MOCK_MEDALS;
+  try {
+    const supabase = getSupabase();
+    const { data, error } = await supabase
+      .from('medals')
+      .select('*')
+      .order('total_points', { ascending: false });
 
-  if (error) handleDbError(error);
-  return (data ?? []).map(mapMedal);
+    if (error) handleDbError(error);
+    return (data ?? []).map(mapMedal);
+  } catch (err) {
+    console.warn('[Demo Fallback] fetchMedals failed, using MOCK_MEDALS:', err);
+    return MOCK_MEDALS;
+  }
 }
 
 export async function fetchAthletes() {
-  const supabase = getSupabase();
-  const { data, error } = await supabase.from('athletes').select('*').order('name');
-  if (error) handleDbError(error);
-  return data ?? [];
+  if (isDemoMode()) return MOCK_ATHLETES;
+  try {
+    const supabase = getSupabase();
+    const { data, error } = await supabase.from('athletes').select('*').order('name');
+    if (error) handleDbError(error);
+    return data ?? [];
+  } catch (err) {
+    console.warn('[Demo Fallback] fetchAthletes failed, using MOCK_ATHLETES:', err);
+    return MOCK_ATHLETES;
+  }
 }
 
 export async function fetchSportOptions() {
-  const supabase = getSupabase();
-  const { data, error } = await supabase.from('sports').select('id, name').order('sort_order');
-  if (error) handleDbError(error);
-  return data ?? [];
+  if (isDemoMode()) return MOCK_SPORTS.map((s) => ({ id: s.id, name: s.name }));
+  try {
+    const supabase = getSupabase();
+    const { data, error } = await supabase.from('sports').select('id, name').order('sort_order');
+    if (error) handleDbError(error);
+    return data ?? [];
+  } catch {
+    return MOCK_SPORTS.map((s) => ({ id: s.id, name: s.name }));
+  }
 }
 
 export async function fetchSubcategories(sportId?: string) {
-  const supabase = getSupabase();
-  let query = supabase.from('sport_subcategories').select('*').order('sort_order');
-  if (sportId) query = query.eq('sport_id', sportId);
-  const { data, error } = await query;
-  if (error) handleDbError(error);
-  return data ?? [];
+  if (isDemoMode()) return [];
+  try {
+    const supabase = getSupabase();
+    let query = supabase.from('sport_subcategories').select('*').order('sort_order');
+    if (sportId) query = query.eq('sport_id', sportId);
+    const { data, error } = await query;
+    if (error) handleDbError(error);
+    return data ?? [];
+  } catch {
+    return [];
+  }
 }
 
 // --- Mutations ---
@@ -166,7 +229,6 @@ export async function updateSportsOrder(updates: { id: string; sort_order: numbe
   }
 }
 
-
 export async function upsertSubcategory(payload: TablesInsert<'sport_subcategories'>) {
   const supabase = getSupabase();
   const { error } = await supabase.from('sport_subcategories').upsert(payload);
@@ -185,7 +247,6 @@ export async function updateSubcategoriesOrder(updates: { id: string; sort_order
     await supabase.from('sport_subcategories').update({ sort_order: u.sort_order }).eq('id', u.id);
   }
 }
-
 
 export async function upsertMatch(payload: TablesInsert<'matches'>) {
   const supabase = getSupabase();
@@ -272,15 +333,21 @@ export async function deleteMedal(id: string) {
 }
 
 export async function fetchStaff() {
-  const supabase = getSupabase();
-  const { data, error } = await supabase
-    .from('staff')
-    .select('*')
-    .order('display_order', { ascending: true })
-    .order('name', { ascending: true });
+  if (isDemoMode()) return MOCK_STAFF;
+  try {
+    const supabase = getSupabase();
+    const { data, error } = await supabase
+      .from('staff')
+      .select('*')
+      .order('display_order', { ascending: true })
+      .order('name', { ascending: true });
 
-  if (error) handleDbError(error);
-  return data ?? [];
+    if (error) handleDbError(error);
+    return data ?? [];
+  } catch (err) {
+    console.warn('[Demo Fallback] fetchStaff failed, using MOCK_STAFF:', err);
+    return MOCK_STAFF;
+  }
 }
 
 export async function upsertStaff(payload: TablesInsert<'staff'>) {
@@ -308,19 +375,28 @@ export async function updateStaffOrder(updates: { id: string; display_order: num
   }
 }
 
-
 export async function fetchCheerMessages() {
-  const supabase = getSupabase();
-  const { data, error } = await supabase
-    .from('cheer_wall')
-    .select('*')
-    .order('created_at', { ascending: false });
+  if (isDemoMode()) return getMockCheerMessages();
+  try {
+    const supabase = getSupabase();
+    const { data, error } = await supabase
+      .from('cheer_wall')
+      .select('*')
+      .order('created_at', { ascending: false });
 
-  if (error) handleDbError(error);
-  return data ?? [];
+    if (error) handleDbError(error);
+    return data ?? [];
+  } catch (err) {
+    console.warn('[Demo Fallback] fetchCheerMessages failed, using MOCK_CHEER_WALL:', err);
+    return getMockCheerMessages();
+  }
 }
 
 export async function submitCheerMessage(payload: TablesInsert<'cheer_wall'>) {
+  if (isDemoMode()) {
+    addMockCheerMessage(payload);
+    return;
+  }
   const supabase = getSupabase();
   const { error } = await supabase.from('cheer_wall').insert({
     id: `cheer-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
@@ -348,10 +424,16 @@ export async function deleteCheerMessage(id: string) {
 }
 
 export async function fetchSiteSettings() {
-  const supabase = getSupabase();
-  const { data, error } = await supabase.from('site_settings').select('*').limit(1).single();
-  if (error && error.code !== 'PGRST116') handleDbError(error);
-  return data ?? null;
+  if (isDemoMode()) return MOCK_SITE_SETTINGS;
+  try {
+    const supabase = getSupabase();
+    const { data, error } = await supabase.from('site_settings').select('*').limit(1).single();
+    if (error && error.code !== 'PGRST116') handleDbError(error);
+    return data ?? MOCK_SITE_SETTINGS;
+  } catch (err) {
+    console.warn('[Demo Fallback] fetchSiteSettings failed, using MOCK_SITE_SETTINGS:', err);
+    return MOCK_SITE_SETTINGS;
+  }
 }
 
 export async function upsertSiteSettings(payload: TablesInsert<'site_settings'>) {
@@ -361,27 +443,40 @@ export async function upsertSiteSettings(payload: TablesInsert<'site_settings'>)
 }
 
 export async function fetchPageViews(): Promise<number> {
-  const supabase = getSupabase();
-  const { data, error } = await supabase
-    .from('site_settings')
-    .select('page_views')
-    .eq('id', 'main_settings')
-    .single();
+  if (isDemoMode()) return getMockPageViews();
+  try {
+    const supabase = getSupabase();
+    const { data, error } = await supabase
+      .from('site_settings')
+      .select('page_views')
+      .eq('id', 'main_settings')
+      .single();
 
-  if (error) {
-    if (error.code === 'PGRST116') return 0; // Row not found
-    handleDbError(error);
+    if (error) {
+      if (error.code === 'PGRST116') return 0; // Row not found
+      handleDbError(error);
+    }
+    return data?.page_views || 0;
+  } catch {
+    return getMockPageViews();
   }
-  return data?.page_views || 0;
 }
 
 export async function incrementPageView(): Promise<void> {
-  const supabase = getSupabase();
-  const { error } = await supabase.rpc('increment_page_view');
-  
-  // Ignore PGRST202 or 42883 if the user hasn't created the RPC yet
-  if (error && error.code !== 'PGRST202' && error.code !== '42883') {
-    handleDbError(error);
+  if (isDemoMode()) {
+    incrementMockPageView();
+    return;
+  }
+  try {
+    const supabase = getSupabase();
+    const { error } = await supabase.rpc('increment_page_view');
+
+    // Ignore PGRST202 or 42883 if the user hasn't created the RPC yet
+    if (error && error.code !== 'PGRST202' && error.code !== '42883') {
+      handleDbError(error);
+    }
+  } catch {
+    incrementMockPageView();
   }
 }
 
@@ -398,20 +493,39 @@ export async function deleteCheerMessages(ids: string[]) {
 }
 
 export async function fetchPhotoWall(status: 'pending' | 'approved' | 'rejected' = 'approved', limit = 50) {
-  const supabase = getSupabase();
-  const { data, error } = await supabase
-    .from('photo_wall')
-    .select('*')
-    .eq('status', status)
-    .order('is_pinned', { ascending: false })
-    .order('created_at', { ascending: false })
-    .limit(limit);
+  if (isDemoMode()) return getMockPhotoWall(status, limit);
+  try {
+    const supabase = getSupabase();
+    const { data, error } = await supabase
+      .from('photo_wall')
+      .select('*')
+      .eq('status', status)
+      .order('is_pinned', { ascending: false })
+      .order('created_at', { ascending: false })
+      .limit(limit);
 
-  if (error) handleDbError(error);
-  return data ?? [];
+    if (error) handleDbError(error);
+    return data ?? [];
+  } catch (err) {
+    console.warn('[Demo Fallback] fetchPhotoWall failed, using MOCK_PHOTO_WALL:', err);
+    return getMockPhotoWall(status, limit);
+  }
 }
 
 export async function uploadPhotoToWall(file: File, uploaderName: string, caption: string) {
+  if (isDemoMode()) {
+    return {
+      id: `pw-demo-upload-${Date.now()}`,
+      image_url: URL.createObjectURL(file),
+      uploader_name: uploaderName || 'ไม่ระบุนาม',
+      caption: caption || '',
+      status: 'pending' as const,
+      likes_count: 0,
+      is_pinned: false,
+      created_at: new Date().toISOString(),
+    };
+  }
+
   const supabase = getSupabase();
   const fileExt = file.name.split('.').pop();
   const fileName = `${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
@@ -422,7 +536,7 @@ export async function uploadPhotoToWall(file: File, uploaderName: string, captio
     .from('photo_wall')
     .upload(filePath, file, {
       cacheControl: '3600',
-      upsert: false
+      upsert: false,
     });
 
   if (uploadError) handleDbError(uploadError);
@@ -439,7 +553,7 @@ export async function uploadPhotoToWall(file: File, uploaderName: string, captio
       image_url: publicUrlData.publicUrl,
       uploader_name: uploaderName || 'ไม่ระบุนาม',
       caption: caption || '',
-      status: 'pending' // default status
+      status: 'pending', // default status
     })
     .select()
     .single();
@@ -459,10 +573,14 @@ export async function updatePhotoWallStatus(ids: string[], status: 'approved' | 
 }
 
 export async function likePhotoWallPost(id: string) {
+  if (isDemoMode()) {
+    likeMockPhoto(id);
+    return;
+  }
   const supabase = getSupabase();
   // Using RPC to increment likes safely
   const { error } = await supabase.rpc('increment_photo_like', { photo_id: id });
-  
+
   if (error) {
     // Fallback if RPC doesn't exist
     const { data: current } = await supabase.from('photo_wall').select('likes_count').eq('id', id).single();
@@ -488,12 +606,19 @@ export async function deletePhotoWallPost(ids: string[]) {
 
 export async function fetchPhotoWallStatuses(ids: string[]) {
   if (!ids || ids.length === 0) return [];
-  const supabase = getSupabase();
-  const { data, error } = await supabase
-    .from('photo_wall')
-    .select('id, status')
-    .in('id', ids);
-  
-  if (error) handleDbError(error);
-  return data ?? [];
+  if (isDemoMode()) {
+    return ids.map((id) => ({ id, status: 'pending' as const }));
+  }
+  try {
+    const supabase = getSupabase();
+    const { data, error } = await supabase
+      .from('photo_wall')
+      .select('id, status')
+      .in('id', ids);
+
+    if (error) handleDbError(error);
+    return data ?? [];
+  } catch {
+    return ids.map((id) => ({ id, status: 'pending' as const }));
+  }
 }

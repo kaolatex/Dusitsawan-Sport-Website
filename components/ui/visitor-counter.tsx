@@ -4,12 +4,13 @@ import React, { useEffect, useState } from 'react';
 import { Eye } from 'lucide-react';
 import { fetchPageViews, incrementPageView } from '@/lib/supabase/services';
 import { isSupabaseConfigured } from '@/lib/supabase/client';
+import { isDemoMode } from '@/lib/mock-data';
 
 export default function VisitorCounter() {
   const [views, setViews] = useState<number | null>(null);
 
   useEffect(() => {
-    if (!isSupabaseConfigured()) return;
+    if (!isDemoMode() && !isSupabaseConfigured()) return;
 
     const initViews = async () => {
       try {
