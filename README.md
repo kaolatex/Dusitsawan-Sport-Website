@@ -213,21 +213,6 @@ npm run lint    # ตรวจสอบมาตรฐานโค้ดด้�
 
 ---
 
-## 📸 ภาพหน้าจอระบบ (Screenshots)
-
-> *พื้นที่สำหรับแนบภาพหน้าจอระบบจริง (แนะนำให้เก็บภาพไว้ในโฟลเดอร์ `public/screenshots/` แล้วเชื่อมลิงก์ด้านล่าง)*
-
-| หน้าแรก & ตารางสรุปเหรียญรางวัล | ตารางแข่งขัน & การ์ดแชร์ลง IG Story |
-| :---: | :---: |
-| ![Home & Medals](./public/screenshots/home-preview.png) | ![Schedule & IG Story Card](./public/screenshots/match-share-preview.png) |
-| *หน้าแรกแสดงข้อมูลที่ปักหมุดและสรุปเหรียญรางวัล* | *ตารางแข่งและการ์ดผลสกอร์ที่สร้างด้วย HTML5 Canvas* |
-
-| Cheer Wall & Photo Wall | ระบบหลังบ้าน Admin CMS (`/admin`) |
-| :---: | :---: |
-| ![Cheer & Photo Wall](./public/screenshots/community-preview.png) | ![Admin Dashboard](./public/screenshots/admin-preview.png) |
-| *พื้นที่ชุมชนและระบบกลั่นกรองภาพจากกองเชียร์* | *ระบบจัดการข้อมูล 12 แท็บ พร้อม Drag-and-Drop* |
-
----
 
 <p align="center">
   พัฒนาโดย <a href="https://github.com/kaolatex">@kaolatex</a> 💗
