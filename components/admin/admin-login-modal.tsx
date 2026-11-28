@@ -2,7 +2,9 @@
 
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Lock, Mail, Eye, EyeOff } from 'lucide-react';
+import { Lock, Mail, Eye, EyeOff, Sparkles } from 'lucide-react';
+import { isDemoMode } from '@/lib/mock-data';
+import { DEMO_ADMIN_EMAIL, DEMO_ADMIN_PASSWORD } from '@/hooks/useAuth';
 
 interface AdminLoginModalProps {
   onSignIn: (email: string, password: string) => Promise<void>;
@@ -41,9 +43,37 @@ export default function AdminLoginModal({ onSignIn }: AdminLoginModalProps) {
           </div>
           <div>
             <h2 className="font-bold text-text-primary text-base">เข้าสู่ระบบ Admin</h2>
-            <p className="text-[11px] text-text-secondary">กรุณา Login ด้วยบัญชี Supabase Auth</p>
+            <p className="text-[11px] text-text-secondary">
+              {isDemoMode() ? 'โหมดสาธิต (Portfolio Demo Mode)' : 'กรุณา Login ด้วยบัญชี Supabase Auth'}
+            </p>
           </div>
         </div>
+
+        {isDemoMode() && (
+          <div className="mb-5 p-3.5 rounded-2xl bg-primary/10 border border-primary/25 flex items-center justify-between gap-3">
+            <div className="text-[11px] leading-relaxed">
+              <div className="font-bold text-primary flex items-center gap-1 mb-0.5">
+                <Sparkles size={12} /> บัญชีทดลอง (Demo Account)
+              </div>
+              <div className="text-text-secondary font-mono">
+                Email: <span className="text-text-primary font-semibold">{DEMO_ADMIN_EMAIL}</span>
+              </div>
+              <div className="text-text-secondary font-mono">
+                Pass: <span className="text-text-primary font-semibold">{DEMO_ADMIN_PASSWORD}</span>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setEmail(DEMO_ADMIN_EMAIL);
+                setPassword(DEMO_ADMIN_PASSWORD);
+              }}
+              className="shrink-0 px-3 py-1.5 rounded-xl bg-primary hover:bg-primary-hover text-white text-[11px] font-bold transition-colors cursor-pointer"
+            >
+              กรอกอัตโนมัติ
+            </button>
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="flex flex-col gap-1.5">

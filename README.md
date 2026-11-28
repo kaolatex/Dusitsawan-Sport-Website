@@ -23,6 +23,33 @@
 - **ฟีเจอร์แชร์ผลแข่งขันลงโซเชียล:** ระบบสร้างการ์ดสรุปผลการแข่งขันความละเอียดสูงสำหรับแชร์ลง Instagram Story อัตโนมัติบน Browser
 - **ระบบหลังบ้านและการมอนิเตอร์:** หน้า Admin CMS สำหรับคณะทำงานจัดการข้อมูลทั้งหมด และ Developer Telemetry Console (`/dev`) สำหรับติดตามสถานะระบบและผู้ใช้งานออนไลน์แบบ Real-time
 
+### 🧪 คู่มือทดลองใช้งานระบบ (Portfolio Demo Mode — Admin & God Mode)
+
+> เว็บไซต์ที่ Deploy อยู่บน [https://dusitsawan.vercel.app](https://dusitsawan.vercel.app) เปิดทำงานใน **Portfolio Demo Mode** โดยอัตโนมัติ (เนื่องจากโปรเจกต์ Supabase ถูก Pause หลังจบงานและนำข้อมูลนักเรียนจริงออกตามหลัก PDPA) ข้อมูลจำลองทั้งหมดถูกเชื่อมโยงผ่าน `sessionStorage` ทำให้การแก้ไขในหน้า Admin หรือ God Mode จะแสดงผลเชื่อมถึงหน้าเว็บหลักทันทีภายใน Session เดียวกัน
+
+#### 1) ระบบจัดการหลังบ้าน — Admin CMS (`/admin`)
+- **วิธีเข้าใช้งาน:**
+  1. ไปที่ [https://dusitsawan.vercel.app/admin](https://dusitsawan.vercel.app/admin) (หรือคลิกลิงก์ **ผู้ดูแลระบบ** ที่ส่วนท้ายเว็บไซต์)
+  2. เข้าสู่ระบบด้วยบัญชีทดลอง (หรือกดปุ่ม **"กรอกอัตโนมัติ"** ในหน้าต่างล็อกอิน):
+     - **Email:** `admin@gmail.com`
+     - **Password:** `admin`
+- **ใช้ทำอะไรได้บ้าง:**
+  - **จัดการเนื้อหาครบ 12 แท็บ:** เพิ่ม / แก้ไข / ลบ ข้อมูลตารางแข่งขันและอัปเดตผลสกอร์ (`matches`), แก้ไขตารางเหรียญรางวัล (`medals`), จัดการชนิดกีฬาและประเภทย่อย (`sports` / `sport_subcategories`), ข่าวสาร (`news`), แกลเลอรี (`gallery`), นักกีฬา (`athletes`) และทำเนียบคณะทำงาน (`staff`)
+  - **Pinning & Drag-and-Drop:** ปักหมุดและลากจัดลำดับรายการเด่นเพื่อนำไปแสดงบนหน้าแรก (`/`) รวมถึงแก้ไขข้อความประกาศด่วน (Announcement Banner)
+  - **Content Moderation:** กดอนุมัติ / ปฏิเสธ / ซ่อนข้อความและรูปภาพที่กองเชียร์ส่งเข้ามาบน **Cheer Wall** และ **Photo Wall**
+
+#### 2) โหมดนักพัฒนา — God Mode / Omniscience Console (`/dev`)
+- **วิธีเข้าใช้งาน (Easter Egg Trigger):**
+  1. จากหน้าใดก็ได้บนเว็บไซต์ ให้ **คลิกหรือแตะที่โลโก้ดุสิตสวรรค์มุมซ้ายบนของแถบเมนู (Navbar) ติดต่อกัน 10 ครั้ง**
+  2. หน้าต่างป้อนรหัสลับ (`Authentication Required`) จะเด้งขึ้นมา ให้กรอกรหัส Passcode: **`1234`** เพื่อเข้าสู่หน้า `/dev`
+- **ใช้ทำอะไรได้บ้าง:**
+  - **OVERVIEW:** ดูสถานะสุขภาพระบบ (`SYSTEM HEALTH`), จำนวนผู้ใช้งานออนไลน์, Peak Users, ค่า DB Latency, พื้นที่จัดเก็บ และดู Live Activity / Incident Timeline
+  - **SYSTEM:** ตรวจสอบประสิทธิภาพ API (`API Performance Ranking`), สถานะ WebSocket Channels และ Error Heatmap / Unresolved Logs
+  - **AUDIENCE:** ดูรายการ Active Sessions ของผู้ใช้งานที่กำลังเปิดเว็บอยู่ พร้อมระบุหน้าที่กำลังเปิด อุปกรณ์ เบราว์เซอร์ และค่า Ping
+  - **COMMAND (Crowd Control & Emergency Controls):**
+    - ทดลองยิงเอฟเฟกต์ Broadcast แบบ Real-time ไปยังหน้าจอผู้ใช้ เช่น **💖 Heart Burst**, **🎉 Confetti**, **📺 Glitch Screen**, **💥 Shake Screens**, **🌑 Stand By Blackout** และส่งข้อความ **Popup Toast**
+    - ควบคุมระบบฉุกเฉิน: **Panic Mode** (กดค้าง 1 วินาทีเพื่อปิดเอฟเฟกต์ทั้งหมด), **Maintenance Mode** (ล็อกหน้าเว็บหลักเข้าสู่หน้าปิดปรับปรุงทันที — กด `← EXIT` มุมขวาบนเพื่อดูผล), **Global Announcement**, **Purge Next.js Cache** และ **Show Debug Pill**
+
 ---
 
 ## 2. สถาปัตยกรรมระบบและจุดเด่นทางเทคนิค (Architecture & Technical Highlights)

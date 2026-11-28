@@ -9,6 +9,7 @@ import AdminLoginModal from '@/components/admin/admin-login-modal';
 import { useAuth } from '@/hooks/useAuth';
 import { useSupabaseData } from '@/hooks/useSupabaseData';
 import { getSupabase } from '@/lib/supabase/client';
+import { isDemoMode } from '@/lib/mock-data';
 import {
   fetchAthletes,
   fetchMatches,
@@ -164,6 +165,13 @@ function ImageUploadField({
     setErrorMsg('');
 
     try {
+      if (isDemoMode()) {
+        const localUrl = URL.createObjectURL(file);
+        onChange(localUrl);
+        setUploadStatus('success');
+        return;
+      }
+
       const supabase = getSupabase();
       const ext = file.name.split('.').pop() || 'jpg';
       const timestamp = Date.now();

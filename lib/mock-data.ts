@@ -1,4 +1,4 @@
-import type { Tables, TablesInsert } from '@/lib/supabase/database.types';
+import type { Tables, TablesInsert, TablesUpdate } from '@/lib/supabase/database.types';
 import type {
   GalleryImage,
   MatchSchedule,
@@ -6,6 +6,7 @@ import type {
   SportCategory,
   TeamScore,
 } from '@/types';
+import { mapMatch, mapMedal, mapNews, mapGallery } from '@/lib/supabase/mappers';
 
 /**
  * Portfolio Demo Mode flag.
@@ -16,9 +17,12 @@ export function isDemoMode(): boolean {
   return process.env.NEXT_PUBLIC_DEMO_MODE !== 'false';
 }
 
+const DEMO_STORAGE_KEY = 'dusitsawan_demo_store_v1';
+
 // ============================================================================
-// 1. MEDALS & TEAM SCORES (4 คณะสี)
+// INITIAL SEED DATA (PDPA-Compliant Fictional Data)
 // ============================================================================
+
 export const MOCK_MEDALS: TeamScore[] = [
   {
     id: 'team-pink',
@@ -62,9 +66,6 @@ export const MOCK_MEDALS: TeamScore[] = [
   },
 ];
 
-// ============================================================================
-// 2. ATHLETES (ข้อมูลจำลองทั้งหมดตามหลัก PDPA)
-// ============================================================================
 export const MOCK_ATHLETES: Tables<'athletes'>[] = [
   {
     id: 'ath-01',
@@ -172,9 +173,49 @@ export const MOCK_ATHLETES: Tables<'athletes'>[] = [
   },
 ];
 
-// ============================================================================
-// 3. SPORTS & SUBCATEGORIES
-// ============================================================================
+export const MOCK_SUBCATEGORIES: Tables<'sport_subcategories'>[] = [
+  {
+    id: 'sub-football-m',
+    sport_id: 'sport-football',
+    name: 'รุ่นมัธยมปลาย ชาย',
+    description: 'ตัวแทนนักกีฬาฟุตบอลชายระดับชั้น ม.4 - ม.6',
+    rules: ['สวมสนับแข้งและชุดประจำคณะสีครบทุกคน'],
+    sort_order: 0,
+  },
+  {
+    id: 'sub-basket-m',
+    sport_id: 'sport-basketball',
+    name: 'รุ่นทั่วไป ชาย',
+    description: 'ประเภททีมชาย 5 คน',
+    rules: [],
+    sort_order: 0,
+  },
+  {
+    id: 'sub-basket-f',
+    sport_id: 'sport-basketball',
+    name: 'รุ่นทั่วไป หญิง',
+    description: 'ประเภททีมหญิง 5 คน',
+    rules: [],
+    sort_order: 1,
+  },
+  {
+    id: 'sub-volley-f',
+    sport_id: 'sport-volleyball',
+    name: 'ประเภททีมหญิง',
+    description: 'นักกีฬาวอลเลย์บอลหญิงตัวแทนคณะสี',
+    rules: [],
+    sort_order: 0,
+  },
+  {
+    id: 'sub-track-100m',
+    sport_id: 'sport-athletics',
+    name: 'วิ่ง 100 เมตร & ผลัด 4×100 เมตร',
+    description: 'ประเภทลู่ความเร็วสูง',
+    rules: [],
+    sort_order: 0,
+  },
+];
+
 export const MOCK_SPORTS: SportCategory[] = [
   {
     id: 'sport-football',
@@ -293,9 +334,6 @@ export const MOCK_SPORTS: SportCategory[] = [
   },
 ];
 
-// ============================================================================
-// 4. MATCHES (8 คู่ — ครบทั้ง versus & track และ completed / live / upcoming)
-// ============================================================================
 export const MOCK_MATCHES: MatchSchedule[] = [
   {
     id: 'match-01',
@@ -437,9 +475,6 @@ export const MOCK_MATCHES: MatchSchedule[] = [
   },
 ];
 
-// ============================================================================
-// 5. NEWS
-// ============================================================================
 export const MOCK_NEWS: NewsItem[] = [
   {
     id: 'news-01',
@@ -495,9 +530,6 @@ export const MOCK_NEWS: NewsItem[] = [
   },
 ];
 
-// ============================================================================
-// 6. GALLERY (Official Photos)
-// ============================================================================
 export const MOCK_GALLERY: GalleryImage[] = [
   {
     id: 'gal-01',
@@ -561,9 +593,6 @@ export const MOCK_GALLERY: GalleryImage[] = [
   },
 ];
 
-// ============================================================================
-// 7. STAFF (ชื่อสมมติทั้งหมดตามหลัก PDPA)
-// ============================================================================
 export const MOCK_STAFF: Tables<'staff'>[] = [
   {
     id: 'staff-01',
@@ -669,9 +698,6 @@ export const MOCK_STAFF: Tables<'staff'>[] = [
   },
 ];
 
-// ============================================================================
-// 8. CHEER WALL (Mutable in-memory store for interactive Demo testing)
-// ============================================================================
 export const MOCK_CHEER_WALL: Tables<'cheer_wall'>[] = [
   {
     id: 'cheer-demo-1',
@@ -741,31 +767,6 @@ export const MOCK_CHEER_WALL: Tables<'cheer_wall'>[] = [
   },
 ];
 
-let runtimeCheerWall: Tables<'cheer_wall'>[] = [...MOCK_CHEER_WALL];
-
-export function getMockCheerMessages(): Tables<'cheer_wall'>[] {
-  return [...runtimeCheerWall];
-}
-
-export function addMockCheerMessage(payload: TablesInsert<'cheer_wall'>): Tables<'cheer_wall'> {
-  const newItem: Tables<'cheer_wall'> = {
-    id: payload.id || `cheer-demo-${Date.now()}`,
-    author_name: payload.author_name || 'กองเชียร์สีชมพู',
-    message: payload.message,
-    sticker_id: payload.sticker_id ?? 'heart',
-    is_anonymous: payload.is_anonymous ?? false,
-    status: payload.status ?? 'approved',
-    is_pinned: payload.is_pinned ?? false,
-    pinned_order: payload.pinned_order ?? 0,
-    created_at: new Date().toISOString(),
-  };
-  runtimeCheerWall = [newItem, ...runtimeCheerWall];
-  return newItem;
-}
-
-// ============================================================================
-// 9. PHOTO WALL (Mutable in-memory store for interactive Demo likes)
-// ============================================================================
 export const MOCK_PHOTO_WALL: Tables<'photo_wall'>[] = [
   {
     id: 'pw-demo-1',
@@ -827,28 +828,18 @@ export const MOCK_PHOTO_WALL: Tables<'photo_wall'>[] = [
     is_pinned: false,
     created_at: '2026-08-15T04:40:00Z',
   },
+  {
+    id: 'pw-demo-pending-1',
+    image_url: 'https://images.unsplash.com/photo-1508098682722-e99c43a406b2?q=80&w=800&auto=format&fit=crop',
+    uploader_name: 'กองเชียร์ทดลองส่งรูป',
+    caption: 'ภาพบรรยากาศสแตนด์เชียร์ (ตัวอย่างรูปรออนุมัติในหน้า Admin)',
+    status: 'pending',
+    likes_count: 0,
+    is_pinned: false,
+    created_at: '2026-08-15T08:55:00Z',
+  },
 ];
 
-let runtimePhotoWall: Tables<'photo_wall'>[] = [...MOCK_PHOTO_WALL];
-
-export function getMockPhotoWall(
-  status: 'pending' | 'approved' | 'rejected' = 'approved',
-  limit = 50
-): Tables<'photo_wall'>[] {
-  return runtimePhotoWall
-    .filter((p) => p.status === status)
-    .slice(0, limit);
-}
-
-export function likeMockPhoto(id: string): void {
-  runtimePhotoWall = runtimePhotoWall.map((p) =>
-    p.id === id ? { ...p, likes_count: p.likes_count + 1 } : p
-  );
-}
-
-// ============================================================================
-// 10. SITE SETTINGS (is_maintenance_mode = false)
-// ============================================================================
 export const MOCK_SITE_SETTINGS: Tables<'site_settings'> = {
   id: 'main_settings',
   announcement_text:
@@ -868,12 +859,641 @@ export const MOCK_SITE_SETTINGS: Tables<'site_settings'> = {
   updated_at: '2026-08-15T09:00:00Z',
 };
 
-let runtimePageViews = MOCK_SITE_SETTINGS.page_views;
+// ============================================================================
+// CONNECTED RUNTIME STORE (Shared between /admin, /dev, and all Public pages)
+// Persisted in sessionStorage so edits survive page navigation & refreshes.
+// ============================================================================
+
+interface DemoStore {
+  sports: SportCategory[];
+  subcategories: Tables<'sport_subcategories'>[];
+  athletes: Tables<'athletes'>[];
+  matches: MatchSchedule[];
+  news: NewsItem[];
+  gallery: GalleryImage[];
+  medals: TeamScore[];
+  staff: Tables<'staff'>[];
+  cheerWall: Tables<'cheer_wall'>[];
+  photoWall: Tables<'photo_wall'>[];
+  siteSettings: Tables<'site_settings'>;
+}
+
+function createInitialStore(): DemoStore {
+  return {
+    sports: JSON.parse(JSON.stringify(MOCK_SPORTS)),
+    subcategories: JSON.parse(JSON.stringify(MOCK_SUBCATEGORIES)),
+    athletes: JSON.parse(JSON.stringify(MOCK_ATHLETES)),
+    matches: JSON.parse(JSON.stringify(MOCK_MATCHES)),
+    news: JSON.parse(JSON.stringify(MOCK_NEWS)),
+    gallery: JSON.parse(JSON.stringify(MOCK_GALLERY)),
+    medals: JSON.parse(JSON.stringify(MOCK_MEDALS)),
+    staff: JSON.parse(JSON.stringify(MOCK_STAFF)),
+    cheerWall: JSON.parse(JSON.stringify(MOCK_CHEER_WALL)),
+    photoWall: JSON.parse(JSON.stringify(MOCK_PHOTO_WALL)),
+    siteSettings: JSON.parse(JSON.stringify(MOCK_SITE_SETTINGS)),
+  };
+}
+
+let memoryStore: DemoStore | null = null;
+
+function getStore(): DemoStore {
+  if (typeof window !== 'undefined') {
+    try {
+      const saved = sessionStorage.getItem(DEMO_STORAGE_KEY);
+      if (saved) {
+        memoryStore = JSON.parse(saved) as DemoStore;
+        return memoryStore;
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }
+  if (!memoryStore) {
+    memoryStore = createInitialStore();
+  }
+  return memoryStore;
+}
+
+function saveStore(store: DemoStore): void {
+  memoryStore = store;
+  if (typeof window !== 'undefined') {
+    try {
+      sessionStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(store));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }
+}
+
+// Helper: rebuild SportCategory[] with latest subcategories & athletes so /sports stays synced
+function rebuildSportsTree(store: DemoStore): SportCategory[] {
+  return store.sports.map((sport) => {
+    const subs = store.subcategories
+      .filter((sc) => sc.sport_id === sport.id)
+      .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
+
+    const directAthletes = store.athletes
+      .filter((a) => a.sport_id === sport.id && !a.sub_category_id)
+      .map((a) => ({
+        id: a.id,
+        name: a.name,
+        number: a.number ?? undefined,
+        position: a.position ?? undefined,
+        team: a.team ?? undefined,
+        avatarUrl: a.avatar_url ?? undefined,
+        isPinned: a.is_pinned,
+        pinnedOrder: a.pinned_order,
+      }));
+
+    const subCategories = subs.map((sc) => ({
+      id: sc.id,
+      name: sc.name,
+      description: sc.description ?? undefined,
+      rules: Array.isArray(sc.rules) ? (sc.rules.filter((r): r is string => typeof r === 'string')) : [],
+      athletes: store.athletes
+        .filter((a) => a.sub_category_id === sc.id)
+        .map((a) => ({
+          id: a.id,
+          name: a.name,
+          number: a.number ?? undefined,
+          position: a.position ?? undefined,
+          team: a.team ?? undefined,
+          avatarUrl: a.avatar_url ?? undefined,
+          isPinned: a.is_pinned,
+          pinnedOrder: a.pinned_order,
+        })),
+    }));
+
+    return {
+      ...sport,
+      athletes: directAthletes.length > 0 ? directAthletes : undefined,
+      subCategories: subCategories.length > 0 ? subCategories : undefined,
+    };
+  });
+}
+
+// --- SPORTS ---
+export function getMockSports(): SportCategory[] {
+  return rebuildSportsTree(getStore());
+}
+
+export function upsertMockSport(payload: TablesInsert<'sports'>): void {
+  const store = getStore();
+  const id = payload.id || `sport-${Date.now()}`;
+  const rules = Array.isArray(payload.rules)
+    ? payload.rules.filter((r): r is string => typeof r === 'string')
+    : [];
+  const idx = store.sports.findIndex((s) => s.id === id);
+  const existing = idx >= 0 ? store.sports[idx] : null;
+  const updated: SportCategory = {
+    id,
+    name: payload.name,
+    description: payload.description ?? existing?.description,
+    iconName: payload.icon_name ?? existing?.iconName ?? 'Trophy',
+    rules,
+    isPinned: payload.is_pinned ?? existing?.isPinned ?? false,
+    pinnedOrder: payload.pinned_order ?? existing?.pinnedOrder ?? 0,
+  };
+  if (idx >= 0) store.sports[idx] = updated;
+  else store.sports.push(updated);
+  saveStore(store);
+}
+
+export function updateMockSport(id: string, payload: TablesUpdate<'sports'>): void {
+  const store = getStore();
+  const idx = store.sports.findIndex((s) => s.id === id);
+  if (idx < 0) return;
+  const cur = store.sports[idx];
+  store.sports[idx] = {
+    ...cur,
+    name: payload.name ?? cur.name,
+    description: payload.description !== undefined ? (payload.description ?? undefined) : cur.description,
+    iconName: payload.icon_name !== undefined ? (payload.icon_name ?? 'Trophy') : cur.iconName,
+    rules: Array.isArray(payload.rules)
+      ? payload.rules.filter((r): r is string => typeof r === 'string')
+      : cur.rules,
+    isPinned: payload.is_pinned ?? cur.isPinned,
+    pinnedOrder: payload.pinned_order ?? cur.pinnedOrder,
+  };
+  saveStore(store);
+}
+
+export function deleteMockSport(id: string): void {
+  const store = getStore();
+  store.sports = store.sports.filter((s) => s.id !== id);
+  store.subcategories = store.subcategories.filter((sc) => sc.sport_id !== id);
+  saveStore(store);
+}
+
+export function updateMockSportsOrder(updates: { id: string; sort_order: number }[]): void {
+  const store = getStore();
+  const orderMap = new Map(updates.map((u) => [u.id, u.sort_order]));
+  store.sports.sort((a, b) => (orderMap.get(a.id) ?? 999) - (orderMap.get(b.id) ?? 999));
+  saveStore(store);
+}
+
+// --- SUBCATEGORIES ---
+export function getMockSubcategories(sportId?: string): Tables<'sport_subcategories'>[] {
+  const store = getStore();
+  const list = sportId ? store.subcategories.filter((s) => s.sport_id === sportId) : store.subcategories;
+  return [...list].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
+}
+
+export function upsertMockSubcategory(payload: TablesInsert<'sport_subcategories'>): void {
+  const store = getStore();
+  const id = payload.id || `sub-${Date.now()}`;
+  const idx = store.subcategories.findIndex((s) => s.id === id);
+  const row: Tables<'sport_subcategories'> = {
+    id,
+    sport_id: payload.sport_id,
+    name: payload.name,
+    description: payload.description ?? null,
+    rules: payload.rules ?? [],
+    sort_order: payload.sort_order ?? store.subcategories.length,
+  };
+  if (idx >= 0) store.subcategories[idx] = row;
+  else store.subcategories.push(row);
+  saveStore(store);
+}
+
+export function deleteMockSubcategory(id: string): void {
+  const store = getStore();
+  store.subcategories = store.subcategories.filter((s) => s.id !== id);
+  saveStore(store);
+}
+
+export function updateMockSubcategoriesOrder(updates: { id: string; sort_order: number }[]): void {
+  const store = getStore();
+  const orderMap = new Map(updates.map((u) => [u.id, u.sort_order]));
+  store.subcategories = store.subcategories.map((sc) =>
+    orderMap.has(sc.id) ? { ...sc, sort_order: orderMap.get(sc.id)! } : sc
+  );
+  saveStore(store);
+}
+
+// --- MATCHES ---
+export function getMockMatches(): MatchSchedule[] {
+  return [...getStore().matches];
+}
+
+export function upsertMockMatch(payload: TablesInsert<'matches'>): void {
+  const store = getStore();
+  const id = payload.id || `match-${Date.now()}`;
+  const row: Tables<'matches'> = {
+    id,
+    sport_id: payload.sport_id ?? null,
+    sport_name: payload.sport_name,
+    stage: payload.stage,
+    match_type: payload.match_type ?? 'versus',
+    team_a_name: payload.team_a_name,
+    team_a_color_hex: payload.team_a_color_hex,
+    team_a_score: payload.team_a_score ?? null,
+    team_b_name: payload.team_b_name,
+    team_b_color_hex: payload.team_b_color_hex,
+    team_b_score: payload.team_b_score ?? null,
+    competitors: payload.competitors ?? null,
+    status: payload.status,
+    date: payload.date,
+    time: payload.time,
+    location: payload.location,
+    is_pinned: payload.is_pinned ?? false,
+    pinned_order: payload.pinned_order ?? 0,
+    created_at: payload.created_at ?? new Date().toISOString(),
+  };
+  const mapped = mapMatch(row);
+  const idx = store.matches.findIndex((m) => m.id === id);
+  if (idx >= 0) store.matches[idx] = mapped;
+  else store.matches.unshift(mapped);
+  saveStore(store);
+}
+
+export function updateMockMatch(id: string, payload: TablesUpdate<'matches'>): void {
+  const store = getStore();
+  const idx = store.matches.findIndex((m) => m.id === id);
+  if (idx < 0) return;
+  const cur = store.matches[idx];
+  store.matches[idx] = {
+    ...cur,
+    sportId: payload.sport_id !== undefined ? (payload.sport_id ?? '') : cur.sportId,
+    sportName: payload.sport_name ?? cur.sportName,
+    stage: payload.stage ?? cur.stage,
+    matchType: (payload.match_type as 'versus' | 'track') ?? cur.matchType,
+    teamA: {
+      name: payload.team_a_name ?? cur.teamA.name,
+      colorHex: payload.team_a_color_hex ?? cur.teamA.colorHex,
+      score: payload.team_a_score !== undefined ? (payload.team_a_score ?? undefined) : cur.teamA.score,
+    },
+    teamB: {
+      name: payload.team_b_name ?? cur.teamB.name,
+      colorHex: payload.team_b_color_hex ?? cur.teamB.colorHex,
+      score: payload.team_b_score !== undefined ? (payload.team_b_score ?? undefined) : cur.teamB.score,
+    },
+    competitors:
+      payload.competitors !== undefined
+        ? (payload.competitors as unknown as MatchSchedule['competitors'])
+        : cur.competitors,
+    status: payload.status ?? cur.status,
+    date: payload.date ?? cur.date,
+    time: payload.time ?? cur.time,
+    location: payload.location ?? cur.location,
+    isPinned: payload.is_pinned ?? cur.isPinned,
+    pinnedOrder: payload.pinned_order ?? cur.pinnedOrder,
+  };
+  saveStore(store);
+}
+
+export function deleteMockMatch(id: string): void {
+  const store = getStore();
+  store.matches = store.matches.filter((m) => m.id !== id);
+  saveStore(store);
+}
+
+// --- NEWS ---
+export function getMockNews(): NewsItem[] {
+  return [...getStore().news];
+}
+
+export function upsertMockNews(payload: TablesInsert<'news'>): void {
+  const store = getStore();
+  const id = payload.id || `news-${Date.now()}`;
+  const mapped = mapNews({
+    id,
+    title: payload.title,
+    excerpt: payload.excerpt,
+    content: payload.content,
+    date: payload.date,
+    category: payload.category,
+    image_url: payload.image_url ?? null,
+    is_featured: payload.is_featured ?? false,
+    is_pinned: payload.is_pinned ?? false,
+    pinned_order: payload.pinned_order ?? 0,
+    created_at: payload.created_at ?? new Date().toISOString(),
+  });
+  const idx = store.news.findIndex((n) => n.id === id);
+  if (idx >= 0) store.news[idx] = mapped;
+  else store.news.unshift(mapped);
+  saveStore(store);
+}
+
+export function updateMockNews(id: string, payload: TablesUpdate<'news'>): void {
+  const store = getStore();
+  const idx = store.news.findIndex((n) => n.id === id);
+  if (idx < 0) return;
+  const cur = store.news[idx];
+  store.news[idx] = {
+    ...cur,
+    title: payload.title ?? cur.title,
+    excerpt: payload.excerpt ?? cur.excerpt,
+    content: payload.content ?? cur.content,
+    date: payload.date ?? cur.date,
+    category: payload.category ?? cur.category,
+    imageUrl: payload.image_url !== undefined ? (payload.image_url ?? undefined) : cur.imageUrl,
+    isFeatured: payload.is_featured ?? cur.isFeatured,
+    isPinned: payload.is_pinned ?? cur.isPinned,
+    pinnedOrder: payload.pinned_order ?? cur.pinnedOrder,
+  };
+  saveStore(store);
+}
+
+export function deleteMockNews(id: string): void {
+  const store = getStore();
+  store.news = store.news.filter((n) => n.id !== id);
+  saveStore(store);
+}
+
+// --- GALLERY ---
+export function getMockGallery(): GalleryImage[] {
+  return [...getStore().gallery];
+}
+
+export function upsertMockGallery(payload: TablesInsert<'gallery'>): void {
+  const store = getStore();
+  const id = payload.id || `gal-${Date.now()}`;
+  const mapped = mapGallery({
+    id,
+    title: payload.title,
+    sport_name: payload.sport_name ?? null,
+    image_url: payload.image_url,
+    date: payload.date,
+    aspect_ratio: payload.aspect_ratio ?? 'landscape',
+    is_pinned: payload.is_pinned ?? false,
+    pinned_order: payload.pinned_order ?? 0,
+    created_at: payload.created_at ?? new Date().toISOString(),
+  });
+  const idx = store.gallery.findIndex((g) => g.id === id);
+  if (idx >= 0) store.gallery[idx] = mapped;
+  else store.gallery.unshift(mapped);
+  saveStore(store);
+}
+
+export function updateMockGallery(id: string, payload: TablesUpdate<'gallery'>): void {
+  const store = getStore();
+  const idx = store.gallery.findIndex((g) => g.id === id);
+  if (idx < 0) return;
+  const cur = store.gallery[idx];
+  store.gallery[idx] = {
+    ...cur,
+    title: payload.title ?? cur.title,
+    sportName: payload.sport_name !== undefined ? (payload.sport_name ?? undefined) : cur.sportName,
+    imageUrl: payload.image_url ?? cur.imageUrl,
+    date: payload.date ?? cur.date,
+    aspectRatio:
+      payload.aspect_ratio !== undefined
+        ? ((payload.aspect_ratio as GalleryImage['aspectRatio']) ?? undefined)
+        : cur.aspectRatio,
+    isPinned: payload.is_pinned ?? cur.isPinned,
+    pinnedOrder: payload.pinned_order ?? cur.pinnedOrder,
+  };
+  saveStore(store);
+}
+
+export function deleteMockGallery(id: string): void {
+  const store = getStore();
+  store.gallery = store.gallery.filter((g) => g.id !== id);
+  saveStore(store);
+}
+
+// --- ATHLETES ---
+export function getMockAthletes(): Tables<'athletes'>[] {
+  return [...getStore().athletes];
+}
+
+export function upsertMockAthlete(payload: TablesInsert<'athletes'>): void {
+  const store = getStore();
+  const id = payload.id || `ath-${Date.now()}`;
+  const row: Tables<'athletes'> = {
+    id,
+    sport_id: payload.sport_id ?? null,
+    sub_category_id: payload.sub_category_id ?? null,
+    name: payload.name,
+    number: payload.number ?? null,
+    position: payload.position ?? null,
+    team: payload.team ?? null,
+    avatar_url: payload.avatar_url ?? null,
+    is_pinned: payload.is_pinned ?? false,
+    pinned_order: payload.pinned_order ?? 0,
+    created_at: payload.created_at ?? new Date().toISOString(),
+  };
+  const idx = store.athletes.findIndex((a) => a.id === id);
+  if (idx >= 0) store.athletes[idx] = row;
+  else store.athletes.unshift(row);
+  saveStore(store);
+}
+
+export function updateMockAthlete(id: string, payload: TablesUpdate<'athletes'>): void {
+  const store = getStore();
+  const idx = store.athletes.findIndex((a) => a.id === id);
+  if (idx < 0) return;
+  store.athletes[idx] = { ...store.athletes[idx], ...payload };
+  saveStore(store);
+}
+
+export function deleteMockAthlete(id: string): void {
+  const store = getStore();
+  store.athletes = store.athletes.filter((a) => a.id !== id);
+  saveStore(store);
+}
+
+// --- MEDALS ---
+export function getMockMedals(): TeamScore[] {
+  return [...getStore().medals].sort((a, b) => b.totalPoints - a.totalPoints);
+}
+
+export function upsertMockMedal(payload: TablesInsert<'medals'>): void {
+  const store = getStore();
+  const id = payload.id || `team-${Date.now()}`;
+  const mapped = mapMedal({
+    id,
+    name: payload.name,
+    color_name: payload.color_name,
+    color_hex: payload.color_hex,
+    gold: payload.gold ?? 0,
+    silver: payload.silver ?? 0,
+    bronze: payload.bronze ?? 0,
+    total_points: payload.total_points ?? 0,
+    updated_at: new Date().toISOString(),
+  });
+  const idx = store.medals.findIndex((m) => m.id === id);
+  if (idx >= 0) store.medals[idx] = mapped;
+  else store.medals.push(mapped);
+  saveStore(store);
+}
+
+export function deleteMockMedal(id: string): void {
+  const store = getStore();
+  store.medals = store.medals.filter((m) => m.id !== id);
+  saveStore(store);
+}
+
+// --- STAFF ---
+export function getMockStaff(): Tables<'staff'>[] {
+  return [...getStore().staff].sort((a, b) => (a.display_order ?? 0) - (b.display_order ?? 0));
+}
+
+export function upsertMockStaff(payload: TablesInsert<'staff'>): void {
+  const store = getStore();
+  const id = payload.id || `staff-${Date.now()}`;
+  const row: Tables<'staff'> = {
+    id,
+    name: payload.name,
+    position: payload.position ?? null,
+    department: payload.department ?? null,
+    contact_info: payload.contact_info ?? null,
+    display_order: payload.display_order ?? store.staff.length + 1,
+    image_url: payload.image_url ?? null,
+    type: payload.type ?? 'คณะทำงาน',
+    is_pinned: payload.is_pinned ?? false,
+    pinned_order: payload.pinned_order ?? 0,
+    frame_style: payload.frame_style ?? 'normal',
+    card_size: payload.card_size ?? 'md',
+    highlight_priority: payload.highlight_priority ?? false,
+    contact_type: payload.contact_type ?? 'none',
+    created_at: payload.created_at ?? new Date().toISOString(),
+  };
+  const idx = store.staff.findIndex((s) => s.id === id);
+  if (idx >= 0) store.staff[idx] = row;
+  else store.staff.push(row);
+  saveStore(store);
+}
+
+export function updateMockStaff(id: string, payload: TablesUpdate<'staff'>): void {
+  const store = getStore();
+  const idx = store.staff.findIndex((s) => s.id === id);
+  if (idx < 0) return;
+  store.staff[idx] = { ...store.staff[idx], ...payload };
+  saveStore(store);
+}
+
+export function deleteMockStaff(id: string): void {
+  const store = getStore();
+  store.staff = store.staff.filter((s) => s.id !== id);
+  saveStore(store);
+}
+
+export function updateMockStaffOrder(updates: { id: string; display_order: number }[]): void {
+  const store = getStore();
+  const orderMap = new Map(updates.map((u) => [u.id, u.display_order]));
+  store.staff = store.staff.map((s) =>
+    orderMap.has(s.id) ? { ...s, display_order: orderMap.get(s.id)! } : s
+  );
+  saveStore(store);
+}
+
+// --- CHEER WALL ---
+export function getMockCheerMessages(): Tables<'cheer_wall'>[] {
+  return [...getStore().cheerWall];
+}
+
+export function addMockCheerMessage(payload: TablesInsert<'cheer_wall'>): Tables<'cheer_wall'> {
+  const store = getStore();
+  const newItem: Tables<'cheer_wall'> = {
+    id: payload.id || `cheer-demo-${Date.now()}`,
+    author_name: payload.author_name || 'กองเชียร์สีชมพู',
+    message: payload.message,
+    sticker_id: payload.sticker_id ?? 'heart',
+    is_anonymous: payload.is_anonymous ?? false,
+    status: payload.status ?? 'approved',
+    is_pinned: payload.is_pinned ?? false,
+    pinned_order: payload.pinned_order ?? 0,
+    created_at: new Date().toISOString(),
+  };
+  store.cheerWall = [newItem, ...store.cheerWall];
+  saveStore(store);
+  return newItem;
+}
+
+export function updateMockCheerStatus(id: string, status: 'approved' | 'pending' | 'flagged'): void {
+  const store = getStore();
+  store.cheerWall = store.cheerWall.map((c) => (c.id === id ? { ...c, status } : c));
+  saveStore(store);
+}
+
+export function updateMockCheerStatuses(ids: string[], status: 'approved' | 'pending' | 'flagged'): void {
+  const store = getStore();
+  const set = new Set(ids);
+  store.cheerWall = store.cheerWall.map((c) => (set.has(c.id) ? { ...c, status } : c));
+  saveStore(store);
+}
+
+export function updateMockCheerWall(id: string, payload: TablesUpdate<'cheer_wall'>): void {
+  const store = getStore();
+  store.cheerWall = store.cheerWall.map((c) => (c.id === id ? { ...c, ...payload } : c));
+  saveStore(store);
+}
+
+export function deleteMockCheerMessage(id: string): void {
+  const store = getStore();
+  store.cheerWall = store.cheerWall.filter((c) => c.id !== id);
+  saveStore(store);
+}
+
+export function deleteMockCheerMessages(ids: string[]): void {
+  const store = getStore();
+  const set = new Set(ids);
+  store.cheerWall = store.cheerWall.filter((c) => !set.has(c.id));
+  saveStore(store);
+}
+
+// --- PHOTO WALL ---
+export function getMockPhotoWall(
+  status: 'pending' | 'approved' | 'rejected' = 'approved',
+  limit = 50
+): Tables<'photo_wall'>[] {
+  return getStore()
+    .photoWall.filter((p) => p.status === status)
+    .slice(0, limit);
+}
+
+export function addMockPhotoWallPost(post: Tables<'photo_wall'>): void {
+  const store = getStore();
+  store.photoWall = [post, ...store.photoWall];
+  saveStore(store);
+}
+
+export function updateMockPhotoWallStatus(ids: string[], status: 'approved' | 'rejected'): void {
+  const store = getStore();
+  const set = new Set(ids);
+  store.photoWall = store.photoWall.map((p) => (set.has(p.id) ? { ...p, status } : p));
+  saveStore(store);
+}
+
+export function likeMockPhoto(id: string): void {
+  const store = getStore();
+  store.photoWall = store.photoWall.map((p) =>
+    p.id === id ? { ...p, likes_count: p.likes_count + 1 } : p
+  );
+  saveStore(store);
+}
+
+export function deleteMockPhotoWallPost(ids: string[]): void {
+  const store = getStore();
+  const set = new Set(ids);
+  store.photoWall = store.photoWall.filter((p) => !set.has(p.id));
+  saveStore(store);
+}
+
+// --- SITE SETTINGS & PAGE VIEWS ---
+export function getMockSiteSettings(): Tables<'site_settings'> {
+  return { ...getStore().siteSettings };
+}
+
+export function upsertMockSiteSettings(payload: TablesInsert<'site_settings'> | TablesUpdate<'site_settings'>): void {
+  const store = getStore();
+  store.siteSettings = {
+    ...store.siteSettings,
+    ...payload,
+    id: 'main_settings',
+    updated_at: new Date().toISOString(),
+  };
+  saveStore(store);
+}
 
 export function getMockPageViews(): number {
-  return runtimePageViews;
+  return getStore().siteSettings.page_views;
 }
 
 export function incrementMockPageView(): void {
-  runtimePageViews += 1;
+  const store = getStore();
+  store.siteSettings.page_views = (store.siteSettings.page_views || 0) + 1;
+  saveStore(store);
 }

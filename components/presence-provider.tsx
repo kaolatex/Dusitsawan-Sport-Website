@@ -3,7 +3,7 @@
 import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { getSupabase } from '@/lib/supabase/client';
-import { isDemoMode } from '@/lib/mock-data';
+import { isDemoMode, getMockSiteSettings } from '@/lib/mock-data';
 import { usePathname } from 'next/navigation';
 import confetti from 'canvas-confetti';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -100,8 +100,39 @@ export default function PresenceProvider({ children }: { children: React.ReactNo
   // Supabase Realtime — one channel, never recreated on route changes
   useEffect(() => {
     if (isDemoMode()) {
-      setIsMaintenance(false);
-      setOnlineUsers(1);
+      const settings = getMockSiteSettings();
+      setIsMaintenance(!!settings.is_maintenance_mode);
+      const now = new Date().toISOString();
+      setOnlineUsers(3);
+      setPresenceList([
+        {
+          key: 'demo-self',
+          online_at: now,
+          pathname: pathnameRef.current,
+          device: deviceInfoRef.current.device,
+          browser: deviceInfoRef.current.browser,
+          latency: 18,
+          last_activity: now,
+        },
+        {
+          key: 'demo-spectator-1',
+          online_at: now,
+          pathname: '/schedule',
+          device: 'Mobile',
+          browser: 'Safari',
+          latency: 42,
+          last_activity: now,
+        },
+        {
+          key: 'demo-spectator-2',
+          online_at: now,
+          pathname: '/scoreboard',
+          device: 'Mobile',
+          browser: 'Chrome',
+          latency: 35,
+          last_activity: now,
+        },
+      ]);
       setDebugState('DEMO_MODE');
       return;
     }
@@ -255,6 +286,61 @@ export default function PresenceProvider({ children }: { children: React.ReactNo
   }, [pathname, latency, deviceInfo]);
 
   const broadcast = useCallback(async (event: string, payload: any = {}) => {
+    if (isDemoMode()) {
+      setLastEvent(`${event}-${Date.now()}`);
+      switch (event) {
+        case 'maintenance':
+          setIsMaintenance(!!payload?.active);
+          return;
+        case 'force_reload':
+          window.location.reload();
+          return;
+        case 'panic_mode': {
+          const active = !!payload?.active;
+          setIsPanicMode(active);
+          isPanicModeRef.current = active;
+          document.body.classList.toggle('panic-mode', active);
+          return;
+        }
+        case 'confetti':
+          if (isPanicModeRef.current) return;
+          confetti({ particleCount: 150, spread: 80, origin: { y: 0.6 }, zIndex: 99999 });
+          return;
+        case 'hearts': {
+          if (isPanicModeRef.current) return;
+          const newHearts = Array.from({ length: 20 }, (_, i) => ({
+            id: Date.now() + i,
+            x: Math.random() * 100,
+          }));
+          setHearts((prev) => [...prev, ...newHearts]);
+          setTimeout(() => setHearts((prev) => prev.filter((h) => !newHearts.find((n) => n.id === h.id))), 3500);
+          return;
+        }
+        case 'glitch':
+          if (isPanicModeRef.current) return;
+          setIsGlitching(true);
+          setTimeout(() => setIsGlitching(false), 3000);
+          return;
+        case 'blackout':
+          if (isPanicModeRef.current) return;
+          setIsBlackout(true);
+          setTimeout(() => setIsBlackout(false), 5000);
+          return;
+        case 'shake':
+          if (isPanicModeRef.current) return;
+          setIsShaking(true);
+          setTimeout(() => setIsShaking(false), payload?.duration || 2000);
+          return;
+        case 'toast': {
+          const msg = payload?.message || payload?.text || '';
+          setToastMessage(msg);
+          setTimeout(() => setToastMessage(null), 5000);
+          return;
+        }
+      }
+      return;
+    }
+
     const ch = channelRef.current;
     if (!ch) {
       setToastMessage('⏳ System booting up... Please wait.');
@@ -335,8 +421,8 @@ export default function PresenceProvider({ children }: { children: React.ReactNo
             </motion.div>
           ))}
 
-          {/* Maintenance Mode Overlay */}
-          {isMaintenance && (
+          {/* Maintenance Mode Overlay (hidden inside /dev so operator can always toggle it back off) */}
+          {isMaintenance && pathname !== '/dev' && (
             <div className="fixed inset-0 z-[99999] bg-[#09090b] flex flex-col items-center justify-center font-mono text-zinc-300">
               <h1 className="text-4xl font-bold text-red-500 mb-4 animate-pulse">SYSTEM MAINTENANCE</h1>
               <p className="text-zinc-500 max-w-md text-center mb-8">

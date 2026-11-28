@@ -26,7 +26,7 @@ export default function PasscodeModal({ isOpen, onClose }: PasscodeModalProps) {
 
   const handleSubmit = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    if (passcode === '2026') {
+    if (passcode === '1234') {
       sessionStorage.setItem('dev_auth', 'true');
       onClose();
       router.push('/dev');
@@ -93,7 +93,7 @@ export default function PasscodeModal({ isOpen, onClose }: PasscodeModalProps) {
                       if (val.length === 4) {
                         // setTimeout to let React render the 4th dot before submitting
                         setTimeout(() => {
-                          if (val === '2026') {
+                          if (val === '1234') {
                             sessionStorage.setItem('dev_auth', 'true');
                             onClose();
                             router.push('/dev');

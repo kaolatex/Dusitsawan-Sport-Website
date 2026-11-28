@@ -1,8 +1,17 @@
 'use client';
 
 import React, { useEffect, useState, useContext, useMemo } from 'react';
+import Link from 'next/link';
 import { getSupabase } from '@/lib/supabase/client';
 import { PresenceContext } from '@/components/presence-provider';
+import {
+  isDemoMode,
+  getMockSiteSettings,
+  upsertMockSiteSettings,
+  getMockSports,
+  getMockPhotoWall,
+  getMockCheerMessages,
+} from '@/lib/mock-data';
 import { 
   Terminal, Database, Activity, Wifi, Settings, ShieldAlert, Globe, 
   Trash2, Send, Smartphone, Monitor, AlertTriangle, 
@@ -56,6 +65,17 @@ export default function OmniscienceDashboard() {
 
   // Initial Data Fetch
   const fetchAllData = async () => {
+    if (isDemoMode()) {
+      setSettings(getMockSiteSettings());
+      setTableCounts({
+        sports: getMockSports().length,
+        photo_wall: getMockPhotoWall('approved', 200).length,
+        cheer_wall: getMockCheerMessages().length,
+      });
+      setStorageSize({ bytes: 4_820_000, count: 14 });
+      return;
+    }
+
     const supabase = getSupabase();
     const { data: setts } = await supabase.from('site_settings').select('*').single();
     if (setts) setSettings(setts);
@@ -86,6 +106,16 @@ export default function OmniscienceDashboard() {
 
   // DB Ping
   useEffect(() => {
+    if (isDemoMode()) {
+      const pingMock = () => {
+        setDbLatency(14 + Math.floor(Math.random() * 14));
+        setDbStatus('ONLINE');
+      };
+      pingMock();
+      const interval = setInterval(pingMock, 5000);
+      return () => clearInterval(interval);
+    }
+
     const pingDb = async () => {
       const start = performance.now();
       const supabase = getSupabase();
@@ -107,6 +137,25 @@ export default function OmniscienceDashboard() {
 
   // Telemetry Subscriptions
   useEffect(() => {
+    if (isDemoMode()) {
+      setApiMetrics({
+        '/api/cache?type=matches': [18, 22, 16, 20],
+        '/api/cache?type=medals': [14, 15, 19, 17],
+        '/api/cache?type=sports': [24, 21, 19, 22],
+      });
+      setIncidentTimeline([
+        {
+          id: 'demo-init-1',
+          time: new Date().toISOString().split('T')[1].slice(0, 8),
+          type: 'SYSTEM',
+          title: 'OMNISCIENCE V5 — PORTFOLIO DEMO MODE',
+          subtitle: 'Connected to local sessionStorage mock store',
+          isMajor: true,
+        },
+      ]);
+      return;
+    }
+
     const supabase = getSupabase();
     const telSub = supabase.channel('global_telemetry')
       .on('broadcast', { event: 'client_error' }, (payload) => {
@@ -157,6 +206,14 @@ export default function OmniscienceDashboard() {
 
   const updateSetting = async (key: string, value: any) => {
     setSettings((prev: any) => ({ ...prev, [key]: value }));
+    if (isDemoMode()) {
+      upsertMockSiteSettings({ [key]: value } as any);
+      logIncident({ type: 'SYSTEM', title: 'Setting Updated (Demo)', subtitle: `${key} = ${value}`, isMajor: true });
+      if (key === 'is_maintenance_mode') {
+        executeBroadcast('maintenance', { active: value });
+      }
+      return;
+    }
     const supabase = getSupabase();
     await supabase.from('site_settings').update({ [key]: value } as any).eq('id', 'main_settings');
     logIncident({ type: 'SYSTEM', title: 'Setting Updated', subtitle: `${key} = ${value}`, isMajor: true });
@@ -504,9 +561,17 @@ export default function OmniscienceDashboard() {
           <ShieldAlert className="w-5 h-5 text-red-500" />
           <h1 className="font-bold tracking-tighter">OMNISCIENCE V5</h1>
         </div>
-        <div className="text-xs font-bold text-primary flex items-center gap-1">
-          <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
-          LIVE
+        <div className="flex items-center gap-3">
+          <Link
+            href="/"
+            className="text-[11px] font-bold text-zinc-400 hover:text-white border border-zinc-800 hover:border-zinc-600 px-2.5 py-1 rounded-md transition-colors"
+          >
+            ← EXIT
+          </Link>
+          <div className="text-xs font-bold text-primary flex items-center gap-1">
+            <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
+            {isDemoMode() ? 'DEMO' : 'LIVE'}
+          </div>
         </div>
       </div>
 
